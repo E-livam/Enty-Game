@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ENTY — O Códice das Lendas</title>
+<style>
+:root{
+  --ink:#0b0a14; --ink2:#12101f; --surface:#1a1730; --surface2:#241e42; --overlay:#0b0a14ee;
+  --parchment:#e8dcc0; --text:#ece6f5; --muted:#9b93b8; --line:#3a3260;
+  --gold:#f5c542; --ochre:#c98a2e; --ember:#ff5a36; --cyan:#39d0d8; --magenta:#ff6fb5;
+  --azure:#5aa7ff; --violet:#9d6bff; --green:#8fd14f; --bronze:#b0703c; --silver:#c9d1d9;
+  --success:#5ad17a; --warning:#f5a524; --danger:#ff4d5e; --info:#5aa7ff;
+  --fd:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  --fu:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --top:58px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--fu); color:var(--text); background:var(--ink); min-height:100vh; overflow-x:hidden;
+  background-image:
+    radial-gradient(1100px 700px at 12% -10%, #2a1f5588 0%, transparent 60%),
+    radial-gradient(900px 600px at 95% 8%, #123a5566 0%, transparent 55%),
+    radial-gradient(800px 800px at 50% 115%, #4a1a3a55 0%, transparent 60%),
+    linear-gradient(180deg,#0b0a14 0%,#0e0c1c 50%,#0b0a14 100%);
+  background-attachment:fixed;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");}
+#motes{position:fixed;inset:0;z-index:0;pointer-events:none}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:var(--ink2);border-left:1px solid var(--line)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--gold),var(--ochre));border-radius:8px;border:2px solid var(--ink2)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ffe08a,var(--gold))}
+*{scrollbar-width:thin;scrollbar-color:var(--ochre) var(--ink2)}
+button{font-family:var(--fu);cursor:pointer;border:none;color:inherit;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select{font-family:var(--fu)}
+
+/* ---------- TOP BAR ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:60;display:flex;align-items:center;gap:14px;
+  padding:0 16px;background:#0d0b1acc;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
+  box-shadow:0 4px 30px #00000066}
+.logo{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.logo b{font-family:var(--fd);font-size:22px;letter-spacing:4px;color:var(--gold);text-shadow:0 0 18px #f5c54266}
+.logo span{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+#trail{display:flex;gap:6px;align-items:center;flex:1;justify-content:center;min-width:0}
+.trail-dot{width:11px;height:11px;border-radius:50%;border:1px solid var(--line);background:var(--surface);transition:.3s;position:relative}
+.trail-dot.done{background:var(--success);border-color:var(--success);box-shadow:0 0 8px #5ad17a88}
+.trail-dot.cur{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px var(--gold);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.top-right{display:flex;align-items:center;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:20px;
+  padding:5px 12px;font-size:12px;font-weight:700;color:var(--gold);white-space:nowrap}
+.tbtn{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:12px;font-weight:600;
+  color:var(--text);transition:.18s;white-space:nowrap}
+.tbtn:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-1px)}
+.tbtn.on{border-color:var(--cyan);color:var(--cyan)}
+.tbtn.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+/* ---------- LAYOUT ---------- */
+#app{position:relative;z-index:1;padding-top:var(--top);min-height:100vh}
+.screen{max-width:1240px;margin:0 auto;padding:26px 20px 60px;animation:fadeUp .5s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+h1,h2,h3{font-family:var(--fd)}
+.panel{background:linear-gradient(160deg,var(--surface),var(--ink2));border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 10px 40px #00000055, inset 0 1px 0 #ffffff0d}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--gold),var(--ochre));
+  color:#1a1206;font-weight:800;font-size:14px;padding:12px 22px;border-radius:11px;letter-spacing:.4px;
+  box-shadow:0 6px 22px #c98a2e55, inset 0 1px 0 #ffffff66;transition:.18s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px #c98a2e77;filter:brightness(1.08)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:grayscale(.6)}
+.btn.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn.small{padding:8px 14px;font-size:12px}
+.btn.red{background:linear-gradient(135deg,var(--danger),#b0263a);color:#fff}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;
+  padding:3px 9px;border-radius:20px;border:1px solid}
+.muted{color:var(--muted)}
+
+/* ---------- TITLE ---------- */
+.title-wrap{text-align:center;padding:44px 0 10px}
+.title-rune{font-size:15px;letter-spacing:10px;color:var(--cyan);text-transform:uppercase;margin-bottom:14px;animation:fadeUp .7s .1s both}
+.title-main{font-family:var(--fd);font-size:clamp(58px,11vw,124px);letter-spacing:14px;line-height:1;color:var(--parchment);
+  text-shadow:0 0 40px #f5c54244,0 0 90px #9d6bff33;animation:fadeUp .7s .2s both}
+.title-main em{font-style:normal;color:var(--gold)}
+.title-sub{font-family:var(--fd);font-size:clamp(16px,2.6vw,24px);color:var(--muted);letter-spacing:5px;margin-top:10px;animation:fadeUp .7s .3s both}
+.title-desc{max-width:640px;margin:22px auto 0;color:#c9c2e0;font-size:14px;line-height:1.7;animation:fadeUp .7s .4s both}
+.card-fan{display:flex;justify-content:center;gap:10px;margin:34px auto 8px;flex-wrap:wrap;animation:fadeUp .7s .5s both}
+.mini-card{width:96px;border-radius:10px;padding:10px 8px;border:1px solid var(--line);background:var(--surface);
+  text-align:center;transition:.25s;position:relative;overflow:hidden}
+.mini-card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--gold)}
+.mini-card .swatch{height:52px;border-radius:7px;margin-bottom:8px;border:1px solid #ffffff22;position:relative;
+  display:flex;align-items:center;justify-content:center;font-size:20px}
+.mini-card .swatch::after{content:"";position:absolute;inset:4px;border:1px dashed #ffffff33;border-radius:5px}
+.mini-card b{font-size:10px;display:block;letter-spacing:.5px}
+.mini-card small{font-size:9px;color:var(--muted);display:block;margin-top:3px;line-height:1.35}
+.title-actions{display:flex;gap:12px;justify-content:center;margin-top:30px;flex-wrap:wrap;animation:fadeUp .7s .6s both}
+.diff-row{display:flex;gap:8px;justify-content:center;margin-top:20px;animation:fadeUp .7s .55s both}
+.diff-btn{padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:700;color:var(--muted);transition:.2s}
+.diff-btn.sel{border-color:var(--gold);color:var(--gold);background:#f5c54214;box-shadow:0 0 14px #f5c54222}
+.starter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:26px}
+.starter{padding:22px;text-align:center;cursor:pointer;transition:.25s;position:relative}
+.starter:hover{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 16px 50px #f5c54222}
+.starter h3{font-size:20px;margin:10px 0 4px}
+.starter p{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+
+/* ---------- SIGIL ---------- */
+.sigil{display:inline-block;position:relative;filter:drop-shadow(0 0 14px var(--sc,#f5c54255))}
+.sigil svg{display:block;width:100%;height:100%}
+.ring-a{transform-origin:60px 60px;animation:spin 26s linear infinite}
+.ring-b{transform-origin:60px 60px;animation:spin 18s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sigil .core{animation:breathe 3.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.92}50%{opacity:1;filter:brightness(1.25)}}
+
+/* ---------- ATLAS ---------- */
+.atlas-grid{display:grid;grid-template-columns:1.25fr .9fr;gap:20px;align-items:start}
+.region-path{display:flex;flex-direction:column;gap:0}
+.region-node{display:flex;gap:16px;padding:16px;position:relative;border-left:2px solid var(--line);margin-left:14px}
+.region-node:last-child{border-left-color:transparent}
+.region-node .node-dot{position:absolute;left:-9px;top:22px;width:16px;height:16px;border-radius:50%;background:var(--surface);
+  border:2px solid var(--line);z-index:2}
+.region-node.done .node-dot{background:var(--success);border-color:var(--success)}
+.region-node.cur .node-dot{background:var(--gold);border-color:var(--gold);box-shadow:0 0 14px var(--gold);animation:pulse 1.6s infinite}
+.region-node.locked{opacity:.42}
+.region-node .ricon{font-size:30px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border-radius:12px;border:1px solid var(--line);flex-shrink:0}
+.region-node h3{font-size:17px}
+.region-node .rmyth{font-size:11px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;margin:2px 0 6px}
+.region-node .rmeta{font-size:11px;color:var(--muted)}
+.region-node.cur{background:linear-gradient(90deg,#f5c54210,transparent);border-radius:0 12px 12px 0}
+.step-pips{display:flex;gap:5px;margin-top:8px}
+.step-pip{width:22px;height:6px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
+.step-pip.done{background:var(--success);border-color:var(--success)}
+.step-pip.boss{width:30px}
+.step-pip.cur{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px var(--gold)}
+.side-col{display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(var(--top) + 16px)}
+.party-slot{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid #ffffff0a}
+.party-slot:last-child{border-bottom:none}
+.party-slot .ps-info{flex:1;min-width:0}
+.party-slot .ps-name{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.party-slot .ps-lv{font-size:10px;color:var(--muted)}
+.hpbar{height:8px;background:#00000066;border-radius:5px;overflow:hidden;border:1px solid #ffffff14;margin-top:5px}
+.hpbar i{display:block;height:100%;border-radius:5px;transition:width .6s cubic-bezier(.2,.8,.2,1),background .4s}
+.inv-strip{display:flex;flex-wrap:wrap;gap:7px}
+.inv-card{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;
+  padding:5px 9px;font-size:11px;font-weight:700}
+.inv-card .dot{width:12px;height:16px;border-radius:3px;border:1px solid #ffffff33}
+.atlas-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.sec-title{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:12px 14px 8px;font-weight:800}
+
+/* ---------- BATTLE ---------- */
+.battle-wrap{max-width:1060px;margin:0 auto}
+.battle-stage{position:relative;display:grid;grid-template-columns:1fr 90px 1fr;gap:10px;align-items:center;
+  padding:26px 22px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(160deg,#1c1738,#120f24 60%,#180f26);border:1px solid var(--line)}
+.battle-stage::before{content:"";position:absolute;inset:0;opacity:.5;pointer-events:none;
+  background:radial-gradient(400px 220px at 22% 30%,var(--eh,#9d6bff22),transparent 70%),
+             radial-gradient(400px 220px at 78% 75%,var(--ph,#f5c54222),transparent 70%)}
+.battle-stage.shake{animation:stshake .38s}
+@keyframes stshake{0%,100%{transform:none}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,2px)}80%{transform:translate(3px,-2px)}}
+.combatant{position:relative;z-index:1;text-align:center}
+.combatant .c-sigil{width:170px;height:170px;margin:0 auto;transition:.3s}
+.combatant.hit .c-sigil{animation:hitflash .4s}
+@keyframes hitflash{0%{filter:brightness(3) saturate(0)}100%{filter:none}}
+.combatant.fainted .c-sigil{filter:grayscale(1) brightness(.4);transform:translateY(14px) scale(.9);opacity:.5}
+.c-name{font-family:var(--fd);font-size:19px;margin-top:6px}
+.c-meta{display:flex;gap:6px;justify-content:center;align-items:center;margin:5px 0;flex-wrap:wrap}
+.c-lv{font-size:11px;color:var(--muted);font-weight:700}
+.c-hp{max-width:230px;margin:6px auto 0}
+.c-hp .hpbar{height:11px}
+.c-hpnum{font-size:11px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.status-row{display:flex;gap:5px;justify-content:center;margin-top:6px;min-height:20px;flex-wrap:wrap}
+.sbadge{font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px;letter-spacing:.5px}
+.vs-rune{font-size:34px;color:var(--gold);text-align:center;text-shadow:0 0 20px var(--gold);z-index:1;animation:breathe 2.6s infinite}
+.boss-crown{font-size:10px;color:var(--warning);font-weight:800;letter-spacing:1px}
+.dmg-float{position:absolute;font-family:var(--fd);font-size:30px;font-weight:800;pointer-events:none;z-index:5;
+  animation:floatUp 1s ease-out forwards;text-shadow:0 2px 10px #000}
+@keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+.battle-log{margin-top:14px;height:132px;overflow-y:auto;padding:12px 16px;font-size:12.5px;line-height:1.75;border-radius:12px}
+.battle-log .ln{animation:fadeUp .3s both}
+.battle-log .calc{color:var(--muted);font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.battle-log .crit{color:var(--warning);font-weight:800}
+.battle-log .good{color:var(--success)} .battle-log .bad{color:var(--danger)} .battle-log .sys{color:var(--cyan)}
+.action-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.abtn{padding:15px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-weight:800;font-size:14px;
+  transition:.18s;display:flex;flex-direction:column;gap:3px;align-items:center}
+.abtn small{font-size:9px;color:var(--muted);font-weight:600;letter-spacing:.5px}
+.abtn:hover:not(:disabled){border-color:var(--gold);color:var(--gold);transform:translateY(-2px)}
+.abtn:disabled{opacity:.35;cursor:not-allowed}
+.abtn.active{border-color:var(--gold);background:#f5c54212;color:var(--gold)}
+.submenu{margin-top:12px;padding:14px;border-radius:12px;animation:fadeUp .25s both}
+.move-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.move-btn{padding:11px 13px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);text-align:left;transition:.16s}
+.move-btn:hover:not(:disabled){transform:translateY(-2px);border-color:var(--mc,var(--gold));box-shadow:0 6px 18px #00000055}
+.move-btn:disabled{opacity:.35;cursor:not-allowed}
+.move-btn .mv-name{font-weight:800;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.move-btn .mv-meta{font-size:10px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.use-card{padding:11px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);text-align:left;transition:.16s;position:relative}
+.use-card:hover:not(:disabled){transform:translateY(-3px);border-color:var(--cc);box-shadow:0 8px 22px #00000066}
+.use-card:disabled{opacity:.32;cursor:not-allowed}
+.use-card .uc-top{display:flex;align-items:center;gap:8px}
+.use-card .uc-swatch{width:22px;height:30px;border-radius:4px;border:1px solid #ffffff33;flex-shrink:0}
+.use-card b{font-size:12px}
+.use-card .uc-count{margin-left:auto;font-size:12px;font-weight:800;color:var(--gold)}
+.use-card small{display:block;font-size:9.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+.switch-list{display:flex;flex-direction:column;gap:8px}
+.switch-btn{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);text-align:left;transition:.16s;width:100%}
+.switch-btn:hover:not(:disabled){border-color:var(--gold)}
+.switch-btn:disabled{opacity:.35;cursor:not-allowed}
+.switch-btn .sb-info{flex:1}
+
+/* ---------- CAPTURE OVERLAY ---------- */
+#capture-overlay{position:fixed;inset:0;z-index:80;background:var(--overlay);backdrop-filter:blur(6px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;animation:fadeIn .3s both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.big-card{width:150px;height:210px;border-radius:14px;position:relative;display:flex;align-items:center;justify-content:center;
+  border:2px solid #ffffff44;box-shadow:0 20px 70px #000000aa,0 0 40px var(--cc,#f5c54255);
+  background:linear-gradient(160deg,var(--cc,#f2ead8),color-mix(in srgb,var(--cc,#f2ead8) 55%,#000));}
+.big-card::before{content:"";position:absolute;inset:9px;border:1px dashed #ffffff55;border-radius:9px}
+.big-card .bc-rune{font-size:46px;color:#ffffffcc;text-shadow:0 0 16px #fff;filter:drop-shadow(0 2px 4px #0008)}
+.big-card.fly{animation:cardfly .55s cubic-bezier(.2,.8,.3,1) both}
+@keyframes cardfly{from{transform:translateY(180px) rotate(20deg) scale(.5);opacity:0}to{transform:none;opacity:1}}
+.big-card.shake{animation:cardshake .5s ease-in-out}
+@keyframes cardshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-13deg) translateX(-6px)}75%{transform:rotate(13deg) translateX(6px)}}
+.big-card.break{animation:cardbreak .6s forwards}
+@keyframes cardbreak{to{transform:scale(1.4) rotate(8deg);opacity:0;filter:brightness(3)}}
+.big-card.seal{animation:cardseal .8s forwards}
+@keyframes cardseal{40%{transform:scale(1.12);filter:brightness(1.8)}100%{transform:scale(.2);opacity:0}}
+.shake-pips{display:flex;gap:14px}
+.shake-pip{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--surface);transition:.25s}
+.shake-pip.ok{background:var(--success);border-color:var(--success);box-shadow:0 0 14px var(--success)}
+.shake-pip.no{background:var(--danger);border-color:var(--danger);box-shadow:0 0 14px var(--danger)}
+.cap-label{font-family:var(--fd);font-size:20px;letter-spacing:2px;color:var(--parchment)}
+.cap-math{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted)}
+
+/* ---------- RESULT / EVOLVE / MODAL ---------- */
+.overlay{position:fixed;inset:0;z-index:70;background:var(--overlay);backdrop-filter:blur(8px);display:flex;align-items:center;
+  justify-content:center;padding:20px;animation:fadeIn .3s both;overflow-y:auto}
+.modal{max-width:640px;width:100%;max-height:86vh;overflow-y:auto;padding:28px;position:relative}
+.modal h2{font-size:24px;color:var(--gold);margin-bottom:6px}
+.modal .close-x{position:absolute;top:14px;right:16px;font-size:20px;color:var(--muted);width:32px;height:32px;border-radius:8px}
+.modal .close-x:hover{color:var(--danger);background:#ff4d5e18}
+.reward-row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.reward-chip{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700}
+.evolve-stage{text-align:center;padding:20px 0}
+.evolve-stage .sigil{animation:evolvePulse 1.6s ease-in-out}
+@keyframes evolvePulse{0%{transform:scale(.7);filter:brightness(3)}50%{transform:scale(1.25);filter:brightness(2)}100%{transform:scale(1);filter:none}}
+table.grim{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+table.grim th,table.grim td{padding:8px 10px;border:1px solid var(--line);text-align:left}
+table.grim th{background:var(--surface2);color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.type-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:10px 0;font-size:9px}
+.type-grid .tg-cell{padding:5px 2px;text-align:center;border-radius:4px;background:var(--surface2);font-weight:700}
+.grim-section{margin:20px 0}
+.grim-section h3{font-size:15px;color:var(--cyan);margin-bottom:8px;letter-spacing:1px}
+.grim-section p{font-size:12.5px;line-height:1.7;color:#c9c2e0}
+.formula-box{background:#00000055;border:1px solid var(--line);border-radius:9px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:11px;color:var(--cyan);line-height:1.8;margin:8px 0;overflow-x:auto}
+
+/* ---------- CODEX ---------- */
+.codex-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.codex-tools input,.codex-tools select{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:9px;
+  padding:9px 12px;font-size:12px}
+.codex-tools input{flex:1;min-width:160px}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:13px}
+.codex-card{padding:14px;text-align:center;cursor:pointer;transition:.22s;position:relative}
+.codex-card:hover{transform:translateY(-5px);border-color:var(--gold)}
+.codex-card.in-party{border-color:var(--cyan);box-shadow:0 0 16px #39d0d822}
+.codex-card .cc-name{font-weight:800;font-size:13px;margin-top:8px}
+.codex-card .cc-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.codex-card .party-mark{position:absolute;top:8px;right:8px;font-size:9px;color:var(--cyan);font-weight:800}
+.detail-grid{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:start}
+.stat-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:12px}
+.stat-row .sl{width:64px;color:var(--muted);font-weight:700;font-size:11px}
+.stat-row .sb{flex:1;height:7px;background:#00000066;border-radius:4px;overflow:hidden}
+.stat-row .sb i{display:block;height:100%;border-radius:4px}
+.stat-row .sv{width:34px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.lore{font-size:12.5px;line-height:1.75;color:#c9c2e0;font-style:italic;border-left:2px solid var(--gold);padding-left:12px;margin:12px 0}
+.iv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.iv-cell{background:var(--surface2);border-radius:7px;padding:6px;text-align:center;font-size:10px}
+.iv-cell b{display:block;font-size:14px;color:var(--cyan)}
+.detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* ---------- SHOP ---------- */
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.shop-item{padding:18px;text-align:center;transition:.2s}
+.shop-item:hover{border-color:var(--gold)}
+.shop-item .si-swatch{width:54px;height:76px;border-radius:8px;margin:0 auto 12px;border:1px solid #ffffff33;
+  display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 8px 24px #00000066}
+.shop-item h3{font-size:15px}
+.shop-item p{font-size:11px;color:var(--muted);line-height:1.55;margin:8px 0 12px;min-height:48px}
+.price{font-size:15px;font-weight:800;color:var(--gold);margin-bottom:10px}
+
+/* ---------- END SCREENS ---------- */
+.end-wrap{text-align:center;max-width:680px;margin:0 auto;padding-top:30px}
+.end-title{font-family:var(--fd);font-size:clamp(38px,7vw,64px);letter-spacing:4px;margin:14px 0}
+.end-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:26px 0}
+.end-stat{padding:18px}
+.end-stat b{display:block;font-family:var(--fd);font-size:30px;color:var(--gold)}
+.end-stat span{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+
+/* ---------- TOAST ---------- */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);z-index:90;background:var(--surface2);
+  border:1px solid var(--gold);color:var(--text);padding:12px 22px;border-radius:11px;font-size:13px;font-weight:700;
+  opacity:0;pointer-events:none;transition:.3s;box-shadow:0 10px 40px #000000aa;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:900px){
+  .atlas-grid{grid-template-columns:1fr}
+  .side-col{position:static}
+  .battle-stage{grid-template-columns:1fr;gap:4px;padding:18px 12px}
+  .vs-rune{font-size:22px;padding:2px 0}
+  .combatant .c-sigil{width:120px;height:120px}
+  .combatant.enemy{order:0}.combatant.player{order:2}.vs-rune{order:1}
+  .action-bar{grid-template-columns:repeat(2,1fr)}
+  .move-grid{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr}
+  .detail-grid .sigil{margin:0 auto}
+  #trail{display:none}
+  .logo span{display:none}
+  .tbtn{padding:6px 8px;font-size:11px}
+  .chip{padding:4px 9px;font-size:11px}
+  .type-grid{grid-template-columns:repeat(5,1fr)}
+}
+@media(max-width:520px){
+  .top-right .hide-sm{display:none}
+  .card-grid{grid-template-columns:repeat(2,1fr)}
+  .codex-grid{grid-template-columns:repeat(2,1fr)}
+  .title-main{letter-spacing:7px}
+}
+</style>
+</head>
+<body>
+<canvas id="motes"></canvas>
+<header id="topbar">
+  <div class="logo"><b>✦ ENTY</b><span>O Códice das Lendas</span></div>
+  <div id="trail"></div>
+  <div class="top-right">
+    <div class="chip" id="ecos-chip" title="Ecos — moeda dos santuários">◈ <span id="ecos-val">0</span></div>
+    <button class="tbtn hide-sm" data-act="grimorio">📖 Grimório</button>
+    <button class="tbtn on" id="audio-btn" data-act="audio">🔊 Som</button>
+    <button class="tbtn" id="speed-btn" data-act="speed">⏩ 1×</button>
+    <button class="tbtn danger hide-sm" data-act="restart">↺</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   ENTY — O Códice das Lendas
+   Captura por cartas · Entidades de mitologias do mundo
+   Motor de batalha e captura com aritmética inteira (estilo Gen III)
+   ============================================================ */
+
+/* ---------- PRNG (LCG, mesma família do case de RE) ---------- */
+let _seed = (Date.now() ^ 0x9e3779b9) >>> 0;
+function rng(){ _seed = (Math.imul(_seed, 0x41C64E6D) + 0x6073) >>> 0; return (_seed >>> 16) / 65536; }
+function ri(n){ return Math.floor(rng() * n); }
+function pick(a){ return a[ri(a.length)]; }
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const sleep = ms => new Promise(r=>setTimeout(r, ms / G.speed));
+let UID = 1;
+
+/* ---------- TIPOS ---------- */
+const TYPES = {
+  luz:{n:'Luz',c:'#ffd76a',g:'✦'}, trevas:{n:'Trevas',c:'#9d6bff',g:'☾'},
+  fada:{n:'Fada',c:'#ff6fb5',g:'❋'}, celestial:{n:'Celestial',c:'#5aa7ff',g:'✧'},
+  besta:{n:'Besta',c:'#8fd14f',g:'ᚱ'}, humanoide:{n:'Humanoide',c:'#e0a458',g:'ᛗ'},
+  espirito:{n:'Espírito',c:'#4fe3c1',g:'ᛟ'}, brasa:{n:'Brasa',c:'#ff5a36',g:'ᚲ'},
+  mare:{n:'Maré',c:'#38bdf8',g:'ᛚ'}
+};
+const CHART = {
+  luz:{trevas:2,espirito:2,fada:.5,celestial:.5},
+  trevas:{luz:2,humanoide:2,fada:.5,celestial:.5},
+  fada:{trevas:2,besta:2,luz:.5,brasa:.5},
+  celestial:{brasa:2,mare:2,trevas:.5,espirito:.5},
+  besta:{humanoide:2,fada:2,celestial:.5,espirito:.5},
+  humanoide:{fada:2,espirito:2,besta:.5,trevas:.5},
+  espirito:{humanoide:2,celestial:2,luz:.5,trevas:.5},
+  brasa:{fada:2,besta:2,mare:.5,celestial:.5},
+  mare:{brasa:2,besta:2,celestial:.5,fada:.5}
+};
+function typeMult(atk, def){ return (CHART[atk] && CHART[atk][def]) || 1; }
+const GOLD_TYPES = ['luz','fada','celestial'];
+
+/* ---------- GOLPES ---------- */
+const MOVES = {
+  aurora:{n:'Lança de Aurora',t:'luz',p:65,a:100,pp:20},
+  julgamento:{n:'Julgamento Solar',t:'luz',p:95,a:90,pp:8},
+  manto:{n:'Manto Noturno',t:'trevas',p:60,a:100,pp:20},
+  devorar:{n:'Devorar Sombra',t:'trevas',p:80,a:100,pp:10,drain:.5},
+  po:{n:'Pó de Ilusão',t:'fada',p:55,a:100,pp:18,stun:.3},
+  danca:{n:'Dança Feérica',t:'fada',p:0,a:100,pp:10,buff:'def'},
+  estrela:{n:'Queda Estelar',t:'celestial',p:90,a:90,pp:8},
+  vento:{n:'Vento Astral',t:'celestial',p:65,a:100,pp:20},
+  investida:{n:'Investida Selvagem',t:'besta',p:70,a:100,pp:18},
+  dilacerar:{n:'Dilacerar',t:'besta',p:85,a:95,pp:10},
+  lanca:{n:'Golpe de Lança',t:'humanoide',p:70,a:100,pp:18},
+  tatica:{n:'Tática de Guerra',t:'humanoide',p:0,a:100,pp:10,buff:'atk'},
+  lamento:{n:'Lamento',t:'espirito',p:60,a:100,pp:18,stun:.2},
+  drenar:{n:'Drenar Alma',t:'espirito',p:75,a:100,pp:10,drain:.5},
+  brasa:{n:'Brasa Fátua',t:'brasa',p:65,a:100,pp:20,burn:.2},
+  incendiar:{n:'Incendiar',t:'brasa',p:90,a:90,pp:8,burn:.3},
+  jato:{n:'Jato de Maré',t:'mare',p:65,a:100,pp:20},
+  maelstrom:{n:'Maelstrom',t:'mare',p:90,a:85,pp:8},
+  veu:{n:'Véu Rúnico',t:'celestial',p:0,a:100,pp:12,buff:'def'},
+  recuperar:{n:'Recuperar',t:'luz',p:0,a:100,pp:6,heal:.4},
+  ninar:{n:'Canção de Ninar',t:'fada',p:0,a:75,pp:8,sleep:true},
+  grito:{n:'Grito de Guerra',t:'humanoide',p:0,a:100,pp:10,buff:'atk'},
+  fome:{n:'Fome do Lobo',t:'trevas',p:110,a:85,pp:6},
+  diluvio:{n:'Dilúvio Primordial',t:'mare',p:115,a:85,pp:5},
+  oito:{n:'Oito Cabeças',t:'trevas',p:105,a:90,pp:6,stun:.25}
+};
+const TYPE_ATK = {luz:['aurora','julgamento'],trevas:['manto','devorar'],fada:['po','ninar'],
+  celestial:['vento','estrela'],besta:['investida','dilacerar'],humanoide:['lanca','tatica'],
+  espirito:['lamento','drenar'],brasa:['brasa','incendiar'],mare:['jato','maelstrom']};
+
+/* ---------- CARTAS (sistema de captura) ---------- */
+const CARDS = {
+  branca:{n:'Carta Branca',c:'#f2ead8',rune:'ᚨ',mult:1,price:10,kind:'capture',
+    desc:'Selo padrão de captura. Equivale à esfera comum dos caçadores.'},
+  cinza:{n:'Carta Cinza',c:'#9aa3ad',rune:'ᚷ',mult:1.5,price:25,kind:'capture',
+    desc:'Selo reforçado: ×1,5 na fórmula de captura.'},
+  ocre:{n:'Carta Ocre',c:'#c98a2e',rune:'ᛒ',mult:2,price:50,kind:'capture',
+    desc:'Selo maior: ×2 na fórmula de captura.'},
+  preta:{n:'Carta Preta',c:'#1c1c26',rune:'ᛝ',mult:255,price:300,kind:'capture',
+    desc:'Selo absoluto: captura garantizada, sem falha. Rara e preciosa.'},
+  dourada:{n:'Carta Dourada',c:'#f5c542',rune:'ᛞ',price:120,kind:'evolve',
+    desc:'Força a evolução de um Enty do tipo Luz, Fada ou Celestial.'},
+  prata:{n:'Carta Prata',c:'#c9d1d9',rune:'ᛋ',price:35,kind:'buff',
+    desc:'Em batalha: +20% de Ataque do Enty ativo. Acumula até 3×.'},
+  bronze:{n:'Carta Bronze',c:'#b0703c',rune:'ᛗ',mult:.5,price:45,kind:'capture',
+    desc:'Prende qualquer Enty Humanoide (garantido). ×0,5 contra os demais.'}
+};
+const CARD_ORDER = ['branca','cinza','ocre','preta','dourada','prata','bronze'];
+
+/* ---------- ESPÉCIES (Enty) ---------- */
+function S(id,name,type,arch,region,hp,atk,def,spd,rate,yield,lore,evo){
+  return {id,name,type,arch,region,base:{hp,atk,def,spd},rate,yield,lore,evo:evo||null};
+}
+const SPECIES = {};
+[
+S('curupira','Curupira','besta','beast','br',60,68,55,70,190,62,'Guardião das matas brasileiras com pés voltados para trás; suas pegadas enganam caçadores e seu assobio ecoa entre as árvores.',{to:'curupira_anciao',lvl:16}),
+S('kogitsune','Kogitsune','fada','fox','jp',55,60,52,72,190,60,'Filhote de raposa mágica japonesa; cada cauda que cresce guarda um novo poder de ilusão.',{to:'kitsune',gold:true}),
+S('boto','Boto','mare','fish','br',62,62,58,64,190,62,'O boto cor-de-rosa dos rios amazônicos que, nas noites de festa, assume forma humana para dançar entre os ribeirinhos.',{to:'boto_encantado',lvl:16}),
+S('curupira_anciao','Curupira Ancião','besta','beast','br',85,95,80,88,90,140,'Quando a floresta envelhece, seu guardião cresce com ela: chamas capilares que nunca se apagam e olhos que veem cada machado erguido.'),
+S('kitsune','Kitsune','fada','fox','jp',75,85,70,95,90,130,'Raposa de nove caudas em treinamento; suas ilusões podem fazer uma aldeia inteira ver um palácio onde só há névoa.',{to:'kyubi',gold:true}),
+S('kyubi','Kyūbi no Kitsune','luz','fox','jp',95,110,85,105,45,200,'A raposa de nove caudas completas atinge a sabedoria milenar; seu pelo torna-se branco-dourado e cada cauda carrega um fragmento de luz divina.'),
+S('boto_encantado','Boto Encantado','humanoide','humanoid','br',85,90,78,85,90,140,'Na forma humana, o boto veste branco e chapéu para esconder o espiráculo; encanta festas inteiras antes de voltar ao rio ao amanhecer.'),
+S('saci','Saci-Pererê','espirito','spirit','br',55,62,48,78,200,58,'Menino de uma perna só e gorro vermelho que viaja em redemoinhos; esconde objetos, azeda leite e trança a crina dos cavalos por pura travessura.'),
+S('caipora','Caipora','besta','stag','br',62,68,55,70,180,64,'Guardiã montada em um porco-do-mato; protege a caça e exige fumo dos caçadores que ousam entrar em seus domínios.'),
+S('iara','Iara','mare','fish','br',60,65,58,66,170,66,'A mãe-d\'água de beleza hipnótica; seu canto arrasta pescadores para o fundo dos rios, onde vivem em palácios de cristal.'),
+S('mula','Mula-sem-Cabeça','brasa','horse','br',65,72,55,74,160,70,'Mula amaldiçoada que galopa sem cabeça, cuspindo fogo pelas narinas; seu relincho noturno aterroriza vilarejos inteiros.'),
+S('mapinguari','Mapinguari','besta','beast','br',80,82,65,45,120,85,'Gigante peludo da Amazônia com uma boca vertical no ventre; seu rugido derruba árvores e seu cheiro anuncia a perdição.'),
+S('boitata','Boitatá','brasa','serpent','br',95,100,80,85,25,220,'A serpente de fogo que protege os campos; engoliu os olhos de todos os animais mortos no dilúvio e por isso brilha na escuridão.'),
+S('kappa','Kappa','mare','beast','jp',62,60,65,58,180,66,'Yōkai dos rios com uma concha de água no topo da cabeça; adora pepinos e é escravo da própria cortesia — curve-se e ele curvará de volta.'),
+S('tengu','Tengu','celestial','bird','jp',68,78,60,82,140,80,'Guerreiro-coruja das montanhas japonesas, mestre da espada e do vento; seu nariz longo é sinal de orgulho e poder.',{to:'sojobo',gold:true}),
+S('tanuki','Tanuki','besta','beast','jp',65,62,60,60,180,64,'Cão-guaxinim metamorfo que transforma folhas em moedas e o próprio corpo em estátuas; ama saquê e partidas de travessura.'),
+S('oni','Oni','humanoide','humanoid','jp',78,88,70,55,130,85,'Demônio de chifres e clava de ferro dos infernos budistas; pune os ímpios, mas pode ser expulso com feijões jogados na virada do ano.',{to:'oni_senhor',lvl:20}),
+S('sojobo','Sōjōbō','celestial','bird','jp',90,100,80,100,60,170,'Rei dos Tengu do Monte Kurama; dizem que ensinou a arte da espada ao jovem Yoshitsune sob a luz de mil relâmpagos.'),
+S('oni_senhor','Oni Senhor','humanoide','humanoid','jp',100,110,88,70,60,170,'Senhor de uma legião de oni; sua clava, Kanabō, carrega o peso de todas as almas que julgou no submundo.'),
+S('orochi','Yamata-no-Orochi','trevas','dragon','jp',110,115,90,80,15,260,'Serpente de oito cabeças e oito caudas cujos olhos brilham como cerejas de inverno; em sua cauda foi encontrada a espada Kusanagi.'),
+S('serket','Escorpião de Serket','besta','beast','eg',60,70,68,62,170,70,'Guardião escorpião da deusa Serket; seu veneno cura os picados e sua carapaça guarda os vasos canópicos dos mortos.'),
+S('bennu','Bennu','brasa','bird','eg',65,75,58,80,140,82,'A garça solar egípcia que renasce das próprias cinzas; seu primeiro grito marcou o início do tempo sobre as águas primordiais.',{to:'fenix',lvl:22}),
+S('esfinge','Esfinge','humanoide','eye','eg',75,78,80,60,120,88,'Corpo de leão, rosto humano: guarda os portais do deserto e devora quem não responde seu enigma sobre o animal que anda em quatro, duas e três pernas.'),
+S('anubis','Anúbis','trevas','humanoid','eg',72,85,68,78,110,90,'Chacal negro do embalsamamento; pesa o coração dos mortos contra a pena de Maat e guia as almas pelo salão das duas verdades.'),
+S('uraeus','Uraeus','brasa','serpent','eg',60,72,55,76,160,72,'A cobra erguida na coroa dos faraós; cospe fogo sobre os inimigos do trono e é o olho vivo da proteção divina.'),
+S('ammit','Ammit, a Devoradora','trevas','beast','eg',105,118,95,75,15,270,'Crocodilo, leão e hipopótamo em um só corpo; aguarda junto à balança de Maat para devorar os corações mais pesados que a pena.'),
+S('fenix','Fênix','luz','bird','eg',90,105,80,95,50,190,'A ave solar completa: suas penas carregam o fogo da criação e cada morte é apenas o prelúdio de um amanhecer mais brilhante.'),
+S('draugr','Draugr','espirito','skull','no',70,75,70,45,160,78,'Morto-vivo nórdico que guarda seu túmulo com força sobre-humana; cresce de tamanho à vontade e cheira a terra podre.',{to:'draugr_rei',lvl:20}),
+S('valkyria','Valquíria','celestial','humanoid','no',72,82,70,85,110,92,'Donzela de Odin que escolhe os mortos dignos nos campos de batalha e os conduz a Valhalla sobre cavalos de luz.',{to:'brunhilde',gold:true}),
+S('kraken','Kraken','mare','fish','no',90,88,80,50,100,95,'Titã dos mares do norte; seus tentáculos arrastam navios inteiros para o abismo e sua subida à superfície cria redemoinhos.'),
+S('huldra','Huldra','fada','stag','no',62,68,58,76,150,76,'Donzela da floresta escandinava com cauda de vaca escondida sob o vestido; encanta lenhadores e desaparece entre os pinheiros.'),
+S('nidhogg','Níðhöggr','trevas','dragon','no',85,95,78,70,90,100,'O dragão que rói as raízes de Yggdrasil, a árvore-mundo; cada mordida sua aproxima o Ragnarök do destino dos deuses.'),
+S('fenrir','Fenrir','trevas','wolf','no',115,125,90,95,12,290,'Lobo colossal filho de Loki; os deuses o acorrentaram com Gleipnir, feito do som dos passos de um gato e da barba de uma mulher. Ele aguarda o fim de tudo.'),
+S('brunhilde','Brunhilde','celestial','humanoid','no',95,105,90,100,55,195,'A maior das Valquírias, punida por Odin por desobedecer; dorme cercada por um anel de fogo até que um herói digno a desperte.'),
+S('draugr_rei','Draugr Rei','trevas','skull','no',95,100,90,60,70,160,'Senhor dos túmulos: comanda legiões de mortos-vivos e sua coroa de ossos pesa tanto quanto a maldição que o prendeu ao mundo.'),
+S('banshee','Banshee','espirito','spirit','ce',60,78,55,82,150,80,'O lamento da banshee anuncia a morte iminente nas famílias antigas da Irlanda; seu grito corta a névoa como vidro partido.'),
+S('puca','Púca','fada','horse','ce',65,70,60,80,150,78,'Metamorfo celta que assume forma de cavalo negro; leva viajantes em corridas alucinantes pela noite — sorte ou azar, nunca se sabe.',{to:'puca_rei',gold:true}),
+S('selkie','Selkie','mare','fish','ce',65,65,62,72,160,76,'Foca que despeja a própria pele para dançar em forma humana nas praias celtas; quem esconde sua pele, prende seu coração.'),
+S('kelpie','Kelpie','mare','horse','ce',75,82,68,78,130,85,'Cavalo aquático dos rios escoceses; convida crianças a montar em seu dorso macio e então mergulha para sempre nas águas negras.'),
+S('cusith','Cú Sith','besta','wolf','ce',68,76,60,84,140,82,'O cão-fada das Terras Altas, verde como a urze; seus três latidos são o último aviso antes que leve uma alma para o outro mundo.'),
+S('dullahan','Dullahan','trevas','humanoid','ce',105,120,85,90,15,280,'O cavaleiro sem cabeça da Irlanda carrega a própria cabeça sob o braço; onde seu chicote de espinha dorsal aponta, uma alma é colhida.'),
+S('puca_rei','Púca Rei','fada','horse','ce',88,95,80,100,60,170,'Soberano dos metamorfos celtas; sua crina é feita de luar e suas corridas atravessam as colinas entre os mundos.'),
+S('alebrije','Alebrije','fada','dragon','mx',68,80,62,84,130,86,'Criatura-feérica nascida de sonhos mexicanos, pintada em cores impossíveis; guia artesãos e viajantes entre o mundo acordado e o sonhado.',{to:'alebrije_maior',gold:true}),
+S('nagual','Nagual','besta','wolf','mx',72,84,65,80,130,88,'Xamã mesoamericano que veste a pele de seu animal-totem; a fronteira entre homem e fera dissolve-se sob a lua de obsidiana.'),
+S('quetzal','Filhote de Quetzal','celestial','bird','mx',65,75,60,88,120,84,'Ave de plumas esmeralda e cauda infinita, símbolo do vento e da sabedoria; dizem que carrega o alento da serpente emplumada.',{to:'quetzalcoatl',gold:true}),
+S('ahuizotl','Ahuízotl','mare','beast','mx',75,85,70,72,120,90,'Besta aquática asteca com uma mão na ponta da cauda; arrasta pescadores para as lagoas e coleciona olhos e dentes como troféus.'),
+S('camazotz','Camazotz','trevas','bat','mx',70,88,62,90,120,88,'O deus-morcego de Xibalba, o submundo maia; sua lâmina de sílex corta o silêncio das cavernas e decapita os incautos.'),
+S('quetzalcoatl','Quetzalcóatl','celestial','serpent','mx',115,118,95,100,12,300,'A Serpente Emplumada: senhor do vento, do conhecimento e da estrela da manhã; deu aos homens o milho e os ossos dos ancestrais.'),
+S('alebrije_maior','Alebrije Maior','luz','dragon','mx',92,108,82,102,55,195,'Quando o sonho se torna perfeito, o alebrije ascende: suas cores viram luz pura e suas asas desenham constelações que ainda não existem.'),
+S('tiamat','Tiamat','mare','dragon','cv',130,130,105,95,8,350,'O dragão do mar salgado primordial da Babilônia; mãe de todos os monstros, seu corpo foi partido por Marduk para formar o céu e a terra.')
+].forEach(s=>SPECIES[s.id]=s);
+
+/* ---------- REGIÕES ---------- */
+const REGIONS = [
+ {id:'br',icon:'🌿',name:'Mata dos Ecos',myth:'Folclore Brasileiro',wild:['saci','caipora','iara','mula','mapinguari'],boss:'boitata',lv:[4,7],blv:9,hue:'#8fd14f'},
+ {id:'jp',icon:'⛩️',name:'Ilhas dos Yōkai',myth:'Mitologia Japonesa',wild:['kappa','tengu','tanuki','oni','kitsune'],boss:'orochi',lv:[9,12],blv:14,hue:'#ff6fb5'},
+ {id:'eg',icon:'🏺',name:'Dunas de Duat',myth:'Mitologia Egípcia',wild:['serket','bennu','esfinge','anubis','uraeus'],boss:'ammit',lv:[14,17],blv:19,hue:'#f5c542'},
+ {id:'no',icon:'🌊',name:'Fiordes do Ragnarök',myth:'Mitologia Nórdica',wild:['draugr','valkyria','kraken','huldra','nidhogg'],boss:'fenrir',lv:[19,22],blv:24,hue:'#5aa7ff'},
+ {id:'ce',icon:'🌫️',name:'Colinas da Névoa',myth:'Mitologia Celta',wild:['banshee','puca','selkie','kelpie','cusith'],boss:'dullahan',lv:[24,27],blv:29,hue:'#4fe3c1'},
+ {id:'mx',icon:'🪶',name:'Céu da Serpente',myth:'Mitologia Mesoamericana',wild:['alebrije','nagual','quetzal','ahuizotl','camazotz'],boss:'quetzalcoatl',lv:[29,32],blv:34,hue:'#ff5a36'},
+ {id:'cv',icon:'🌀',name:'A Convergência',myth:'O Abismo Primordial',wild:['nidhogg','camazotz','kraken'],boss:'tiamat',lv:[36,38],blv:40,hue:'#9d6bff'}
+];
+const WILD_STEPS = r => r.id==='cv' ? 2 : 3;
+
+/* ---------- ARQUÉTIPOS VISUAIS (sigilos SVG procedurais) ---------- */
+const ARCH = {
+ fox:'M22 72 L34 30 L45 46 L54 24 L62 48 L82 62 L62 80 L40 82 Z M40 60 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0',
+ serpent:'M14 76 C28 54 44 86 58 62 C68 46 58 30 74 24 L86 30 L78 40 C64 46 76 60 62 74 C48 90 30 70 16 84 Z',
+ wolf:'M24 76 L30 40 L42 50 L50 26 L58 50 L72 38 L76 70 L56 84 L40 84 Z M42 62 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0',
+ bird:'M8 56 L34 40 L50 18 L66 40 L92 56 L62 60 L50 84 L38 60 Z',
+ spirit:'M50 12 C72 28 80 50 66 70 C60 80 55 86 50 92 C45 86 40 80 34 70 C20 50 28 28 50 12 Z M42 48 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 M56 48 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0',
+ humanoid:'M50 10 a9 9 0 1 1 0 18 a9 9 0 1 1 0 -18 M34 32 L66 32 L72 56 L61 56 L63 88 L53 88 L50 64 L47 88 L37 88 L39 56 L28 56 Z',
+ fish:'M12 50 C28 28 56 28 72 50 C56 72 28 72 12 50 Z M72 50 L90 34 L85 50 L90 66 Z M30 46 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0',
+ beast:'M18 72 L24 44 L38 52 L50 28 L62 52 L78 42 L82 68 L66 82 L34 82 Z M40 60 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0',
+ stag:'M50 34 L40 12 M50 34 L60 12 M42 20 L32 10 M58 20 L68 10 M38 40 L62 40 L68 62 L58 84 L42 84 L32 62 Z',
+ skull:'M30 28 A21 21 0 1 1 70 28 L70 54 L60 60 L60 74 L40 74 L40 60 L30 54 Z M38 42 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 M54 42 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0',
+ dragon:'M18 66 L28 34 L40 48 L50 18 L60 48 L72 32 L82 62 L62 82 L38 82 Z M30 40 L12 26 M70 40 L88 26 M42 60 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0',
+ eye:'M8 50 C28 24 72 24 92 50 C72 76 28 76 8 50 Z M50 50 m-12 0 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0',
+ horse:'M24 80 L30 46 L44 30 L60 24 L74 34 L66 46 L56 42 L50 56 L56 80 Z M58 32 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0',
+ bat:'M50 38 L18 22 L30 48 L12 60 L40 62 L50 78 L60 62 L88 60 L70 48 L82 22 Z'
+};
+let SIGIL_ID = 0;
+function sigil(spId, size=150){
+  const sp = SPECIES[spId]; if(!sp) return '';
+  const t = TYPES[sp.type], id = 'sg'+(SIGIL_ID++);
+  const runes = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃ';
+  let runeEls = '';
+  for(let i=0;i<10;i++){
+    const a = i/10*Math.PI*2 - Math.PI/2, x = 60+Math.cos(a)*47, y = 60+Math.sin(a)*47;
+    runeEls += `<text x="${x}" y="${y}" font-size="7" fill="${t.c}" opacity=".75" text-anchor="middle" dominant-baseline="middle">${runes[(spId.length+i)%runes.length]}</text>`;
+  }
+  return `<div class="sigil" style="width:${size}px;height:${size}px;--sc:${t.c}66">
+  <svg viewBox="0 0 120 120">
+    <defs>
+      <radialGradient id="${id}g"><stop offset="0%" stop-color="${t.c}" stop-opacity=".5"/><stop offset="70%" stop-color="${t.c}" stop-opacity=".12"/><stop offset="100%" stop-color="${t.c}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="${t.c}"/><stop offset="100%" stop-color="${t.c}" stop-opacity=".7"/></linearGradient>
+    </defs>
+    <circle cx="60" cy="60" r="56" fill="url(#${id}g)"/>
+    <g class="ring-a"><circle cx="60" cy="60" r="52" fill="none" stroke="${t.c}" stroke-width="1" stroke-dasharray="4 7" opacity=".8"/>${runeEls}</g>
+    <g class="ring-b"><circle cx="60" cy="60" r="40" fill="none" stroke="${t.c}" stroke-width=".7" stroke-dasharray="2 5" opacity=".55"/>
+      <circle cx="60" cy="20" r="2.2" fill="${t.c}"/><circle cx="100" cy="60" r="1.6" fill="${t.c}" opacity=".7"/></g>
+    <path class="core" d="${ARCH[sp.arch]||ARCH.beast}" fill="url(#${id}p)" stroke="${t.c}" stroke-width="1.4" stroke-linejoin="round" opacity=".95" style="filter:drop-shadow(0 0 6px ${t.c})"/>
+  </svg></div>`;
+}
+
+/* ---------- ESTADO GLOBAL ---------- */
+const G = {
+  screen:'title', difficulty:'guardiao', speed:1, audio:true, gen:0,
+  run:null, battle:null, codexFilter:{q:'',type:'',region:'',sort:'recent'}, detailUid:null
+};
+const DIFF = {
+  aprendiz:{n:'Aprendiz',lvMul:.85,capMul:1.2,ecosMul:1.2,startCards:{branca:14,cinza:4,ocre:2,preta:1,dourada:1,prata:3,bronze:2}},
+  guardiao:{n:'Guardião',lvMul:1,capMul:1,ecosMul:1,startCards:{branca:12,cinza:3,ocre:2,preta:1,dourada:1,prata:2,bronze:1}},
+  mitico:{n:'Mítico',lvMul:1.15,capMul:.85,ecosMul:.9,startCards:{branca:10,cinza:2,ocre:1,preta:1,dourada:1,prata:1,bronze:1}}
+};
+
+/* ---------- INSTÂNCIAS DE ENTY ---------- */
+function movesFor(spId){
+  const sp = SPECIES[spId], t = sp.type;
+  let ids = [...TYPE_ATK[t]];
+  const strong = Object.keys(CHART[t]||{}).filter(k=>CHART[t][k]===2);
+  const cov = strong.length ? TYPE_ATK[pick(strong)][0] : TYPE_ATK[t][0];
+  ids.push(cov);
+  ids.push(t==='fada'?'ninar': t==='humanoide'?'grito': (t==='luz'||t==='celestial')?'recuperar':'veu');
+  if(spId==='fenrir') ids=['dilacerar','fome','devorar','grito'];
+  if(spId==='orochi') ids=['oito','devorar','dilacerar','grito'];
+  if(spId==='tiamat') ids=['diluvio','maelstrom','estrela','grito'];
+  if(spId==='boitata') ids=['incendiar','brasa','dilacerar','grito'];
+  return ids.map(id=>({id,pp:MOVES[id].pp}));
+}
+function makeEnty(spId, level){
+  const ivs = {hp:ri(32),atk:ri(32),def:ri(32),spd:ri(32)};
+  const e = {uid:UID++, sp:spId, level, exp:level*level*level, ivs, hp:1, status:null, statusTurns:0,
+    stages:{atk:0,def:0}, silver:0, moves:movesFor(spId)};
+  e.hp = maxHpOf(e);
+  return e;
+}
+function maxHpOf(e){
+  const b = SPECIES[e.sp].base, L = e.level;
+  return Math.floor((2*b.hp + e.ivs.hp)*L/100) + L + 10;
+}
+function statsOf(e){
+  const b = SPECIES[e.sp].base, L = e.level;
+  const f = k => Math.floor((2*b[k]+e.ivs[k])*L/100)+5;
+  const sm = n => n>=0 ? (2+n)/2 : 2/(2-n);
+  let atk = Math.floor(f('atk')*sm(e.stages.atk));
+  atk = Math.floor(atk*(1+0.2*(e.silver||0)));
+  return {hp:maxHpOf(e), atk, def:Math.floor(f('def')*sm(e.stages.def)), spd:f('spd')};
+}
+function expToNext(e){ return Math.pow(e.level+1,3); }
+function ivQuality(e){ return Math.round((e.ivs.hp+e.ivs.atk+e.ivs.def+e.ivs.spd)/124*100); }
+
+/* ---------- RUN ---------- */
+function newRun(){
+  const d = DIFF[G.difficulty];
+  G.run = {regionIdx:0, step:0, owned:[], party:[], cards:{...d.startCards}, ecos:40,
+    stats:{battles:0,captures:0,turns:0,bosses:0,fainted:0}, sanctuary:false, started:Date.now()};
+}
+function ownedByUid(uid){ return G.run.owned.find(e=>e.uid===uid); }
+function partyEntys(){ return G.run.party.map(ownedByUid).filter(Boolean); }
+function addToOwned(e){
+  G.run.owned.push(e);
+  if(G.run.party.length<4) G.run.party.push(e.uid);
+}
+function healParty(frac){
+  partyEntys().forEach(e=>{ e.hp = clamp(Math.round(e.hp + maxHpOf(e)*frac), 0, maxHpOf(e)); });
+}
+function fullRestore(){
+  partyEntys().forEach(e=>{ e.hp = maxHpOf(e); e.status=null; e.statusTurns=0; e.moves.forEach(m=>m.pp=MOVES[m.id].pp); });
+}
+
+/* ---------- SAVE ---------- */
+function saveGame(){
+  try{ localStorage.setItem('enty-save', JSON.stringify({run:G.run, diff:G.difficulty, uid:UID})); }catch(_){}
+}
+function loadGame(){
+  try{
+    const raw = localStorage.getItem('enty-save'); if(!raw) return false;
+    const d = JSON.parse(raw); if(!d.run || !d.run.owned) return false;
+    G.run = d.run; G.difficulty = d.diff||'guardiao'; UID = d.uid||1000;
+    return true;
+  }catch(_){ return false; }
+}
+function hasSave(){ try{ return !!localStorage.getItem('enty-save'); }catch(_){ return false; } }
+function clearSave(){ try{ localStorage.removeItem('enty-save'); }catch(_){} }
+
+/* ---------- ÁUDIO (síntese WebAudio) ---------- */
+let AC=null, master=null, ambientNodes=[];
+function ensureAudio(){
+  if(AC) { if(AC.state==='suspended') AC.resume(); return; }
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = G.audio?0.5:0; master.connect(AC.destination);
+    startAmbient();
+  }catch(_){}
+}
+function startAmbient(){
+  if(!AC) return;
+  const g = AC.createGain(); g.gain.value=.045; g.connect(master);
+  const filt = AC.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=320; filt.connect(g);
+  [55,82.41,110].forEach((f,i)=>{
+    const o=AC.createOscillator(); o.type='sine'; o.frequency.value=f; o.detune.value=i*4;
+    const og=AC.createGain(); og.gain.value=.4; o.connect(og); og.connect(filt); o.start(); ambientNodes.push(o);
+  });
+  const lfo=AC.createOscillator(); lfo.frequency.value=.07;
+  const lg=AC.createGain(); lg.gain.value=140; lfo.connect(lg); lg.connect(filt.frequency); lfo.start(); ambientNodes.push(lfo);
+}
+function tone(freq,dur,type='sine',vol=.2,slide=0){
+  if(!AC||!G.audio) return;
+  const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+  o.type=type; o.frequency.setValueAtTime(freq,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(20,freq+slide),t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.02);
+}
+function noiseBurst(dur=.15,vol=.25,freq=1200){
+  if(!AC||!G.audio) return;
+  const n=AC.createBufferSource(), buf=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+  n.buffer=buf;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq;
+  const g=AC.createGain(); g.gain.value=vol;
+  n.connect(f); f.connect(g); g.connect(master); n.start();
+}
+const SFX = {
+  click:()=>tone(660,.06,'square',.08),
+  hit:()=>{noiseBurst(.14,.3,900); tone(180,.18,'sawtooth',.18,-120);},
+  crit:()=>{noiseBurst(.22,.4,600); tone(120,.3,'sawtooth',.25,-80);},
+  throw:()=>{noiseBurst(.2,.15,2400); tone(400,.25,'sine',.1,500);},
+  tick:()=>tone(880,.09,'square',.14),
+  capture:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.3,'sine',.18),i*110));},
+  fail:()=>{tone(300,.3,'sawtooth',.18,-160); noiseBurst(.2,.2,500);},
+  evolve:()=>{[440,554,659,880,1109].forEach((f,i)=>setTimeout(()=>tone(f,.4,'triangle',.16),i*90)); noiseBurst(.5,.08,3000);},
+  heal:()=>{tone(523,.2,'sine',.12); setTimeout(()=>tone(784,.25,'sine',.12),120);},
+  coin:()=>{tone(1200,.08,'square',.1); setTimeout(()=>tone(1600,.1,'square',.1),70);},
+  faint:()=>tone(220,.5,'sawtooth',.2,-160),
+  victory:()=>{[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.35,'triangle',.16),i*130));}
+};
+
+/* ---------- PARTÍCULAS ---------- */
+const cv = document.getElementById('motes'), cx = cv.getContext('2d');
+let motes=[], bursts=[], DPR=1;
+function resizeCanvas(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  cv.width = innerWidth*DPR; cv.height = innerHeight*DPR;
+  cv.style.width = innerWidth+'px'; cv.style.height = innerHeight+'px';
+  cx.setTransform(DPR,0,0,DPR,0,0);
+}
+function initMotes(){
+  motes = [];
+  for(let i=0;i<55;i++) motes.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+    r:Math.random()*2+.6, vy:-(Math.random()*.25+.06), vx:(Math.random()-.5)*.15,
+    hue:pick(['#f5c542','#9d6bff','#5aa7ff','#ff6fb5','#4fe3c1']), a:Math.random()*.4+.12, ph:Math.random()*6.28});
+}
+function burst(x,y,color,n=26,spread=5){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.28, s=Math.random()*spread+1;
+    bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,r:Math.random()*3+1.5,life:1,color,decay:Math.random()*.02+.015});
+  }
+}
+function burstAtEl(el,color,n){
+  if(!el) return; const r=el.getBoundingClientRect();
+  burst(r.left+r.width/2, r.top+r.height/2, color, n);
+}
+let lastT=0;
+function loop(t){
+  requestAnimationFrame(loop);
+  if(document.hidden) return;
+  const dt = Math.min((t-lastT)/16.7,3)||1; lastT=t;
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  for(const m of motes){
+    m.y+=m.vy*dt; m.x+=m.vx*dt+Math.sin(t*.001+m.ph)*.12;
+    if(m.y<-10){m.y=innerHeight+10;m.x=Math.random()*innerWidth;}
+    cx.globalAlpha=m.a*(0.7+0.3*Math.sin(t*.002+m.ph));
+    cx.fillStyle=m.hue; cx.beginPath(); cx.arc(m.x,m.y,m.r,0,6.28); cx.fill();
+  }
+  for(let i=bursts.length-1;i>=0;i--){
+    const p=bursts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=.06*dt; p.life-=p.decay*dt;
+    if(p.life<=0){bursts.splice(i,1);continue;}
+    cx.globalAlpha=p.life; cx.fillStyle=p.color;
+    cx.beginPath(); cx.arc(p.x,p.y,p.r*p.life,0,6.28); cx.fill();
+  }
+  cx.globalAlpha=1;
+}
+resizeCanvas(); initMotes(); requestAnimationFrame(loop);
+addEventListener('resize',()=>{resizeCanvas();});
+
+/* ---------- HELPERS DE UI ---------- */
+const $ = s=>document.querySelector(s);
+const app = $('#app');
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hpColor(f){ return f>.5?'var(--success)':f>.22?'var(--warning)':'var(--danger)'; }
+function hpBar(e){
+  const mx=maxHpOf(e), f=clamp(e.hp/mx,0,1);
+  return `<div class="hpbar"><i style="width:${f*100}%;background:${hpColor(f)}"></i></div>`;
+}
+function typeTag(t){ const T=TYPES[t]; return `<span class="tag" style="color:${T.c};border-color:${T.c}66;background:${T.c}14">${T.g} ${T.n}</span>`; }
+function statusBadge(e){
+  if(!e.status) return '';
+  const map={sono:['SONO','#5aa7ff'],atordoado:['ATORDOADO','#f5a524'],queimando:['QUEIMANDO','#ff5a36']};
+  const [n,c]=map[e.status]||['?','#888'];
+  return `<span class="sbadge" style="background:${c}22;color:${c};border:1px solid ${c}55">${n}</span>`;
+}
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400);
+}
+function updateTop(){
+  $('#ecos-val').textContent = G.run?G.run.ecos:0;
+  $('#audio-btn').textContent = G.audio?'🔊 Som':'🔇 Mudo';
+  $('#audio-btn').classList.toggle('on',G.audio);
+  $('#speed-btn').textContent = '⏩ '+G.speed+'×';
+  const trail=$('#trail');
+  if(G.run && G.screen!=='title'){
+    trail.innerHTML = REGIONS.map((r,i)=>{
+      const cls = i<G.run.regionIdx?'done':i===G.run.regionIdx?'cur':'';
+      return `<div class="trail-dot ${cls}" title="${r.name}"></div>`;
+    }).join('');
+  } else trail.innerHTML='';
+}
+
+/* ============================================================
+   TELAS
+   ============================================================ */
+function render(){
+  updateTop();
+  if(G.screen==='title') renderTitle();
+  else if(G.screen==='starter') renderStarter();
+  else if(G.screen==='atlas') renderAtlas();
+  else if(G.screen==='battle') renderBattleScreen();
+  else if(G.screen==='codex') renderCodex();
+  else if(G.screen==='shop') renderShop();
+  else if(G.screen==='victory') renderEnd(true);
+  else if(G.screen==='defeat') renderEnd(false);
+}
+
+/* ---------- TÍTULO ---------- */
+function renderTitle(){
+  app.innerHTML = `<div class="screen"><div class="title-wrap">
+    <div class="title-rune">ᚠ ᚢ ᚦ ᚨ ᚱ · Grimório de Invocação</div>
+    <div class="title-main">EN<em>TY</em></div>
+    <div class="title-sub">O Códice das Lendas</div>
+    <p class="title-desc">As lendas do mundo despertaram. Viaje por sete regiões mitológicas, enfrente os Enty — entidades nascidas do folclore humano — e sele-os com <b>cartas rúnicas</b>. Cada carta tem um poder: capturar, prender, fortalecer ou evoluir. Complete o Códice antes que o Abismo Primordial engula os mitos.</p>
+    <div class="card-fan">${CARD_ORDER.map(k=>{const c=CARDS[k];return `
+      <div class="mini-card"><div class="swatch" style="background:linear-gradient(160deg,${c.c},color-mix(in srgb,${c.c} 50%,#000))">${c.rune}</div>
+      <b>${c.n.replace('Carta ','')}</b><small>${shortCardDesc(k)}</small></div>`;}).join('')}
+    </div>
+    <div class="diff-row">${Object.keys(DIFF).map(k=>`<button class="diff-btn ${G.difficulty===k?'sel':''}" data-act="diff" data-k="${k}">${DIFF[k].n}</button>`).join('')}</div>
+    <div class="title-actions">
+      <button class="btn" data-act="newgame">✦ Iniciar Expedição</button>
+      ${hasSave()?`<button class="btn ghost" data-act="continue">📜 Continuar</button>`:''}
+      <button class="btn ghost" data-act="grimorio">📖 Como Jogar</button>
+    </div>
+  </div></div>`;
+}
+function shortCardDesc(k){
+  return {branca:'Captura padrão',cinza:'Captura ×1,5',ocre:'Captura ×2',preta:'Captura garantida',
+    dourada:'Evolui Luz/Fada/Celestial',prata:'+20% Ataque',bronze:'Prende humanoides'}[k];
+}
+
+/* ---------- STARTER ---------- */
+function renderStarter(){
+  const starters=['curupira','kogitsune','boto'];
+  app.innerHTML=`<div class="screen">
+    <div style="text-align:center;margin-bottom:8px">
+      <div class="title-rune">O Primeiro Selo</div>
+      <h1 style="font-size:34px;color:var(--parchment)">Escolha seu primeiro Enty</h1>
+      <p class="muted" style="font-size:13px;margin-top:8px">Ele acompanhará você por toda a expedição. Escolha com o coração — e com a estratégia.</p>
+    </div>
+    <div class="starter-grid">${starters.map(id=>{const s=SPECIES[id];return `
+      <div class="panel starter" data-act="pickstarter" data-id="${id}">
+        ${sigil(id,140)}
+        <h3>${s.name}</h3>${typeTag(s.type)}
+        <p>${s.lore}</p>
+        <div style="margin-top:12px;font-size:11px" class="muted">HP ${s.base.hp} · ATK ${s.base.atk} · DEF ${s.base.def} · VEL ${s.base.spd}</div>
+      </div>`;}).join('')}
+    </div></div>`;
+}
+
+/* ---------- ATLAS ---------- */
+function renderAtlas(){
+  const r=G.run, cur=REGIONS[r.regionIdx];
+  const steps=WILD_STEPS(cur);
+  app.innerHTML=`<div class="screen"><div class="atlas-grid">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+        <div><div class="title-rune" style="margin:0">Atlas das Lendas</div>
+        <h1 style="font-size:30px;color:var(--parchment)">Sua Expedição</h1></div>
+        <div class="muted" style="font-size:12px">Região ${r.regionIdx+1} de ${REGIONS.length} · ${cur.myth}</div>
+      </div>
+      <div class="panel" style="padding:18px 18px 8px">
+        <div class="region-path">${REGIONS.map((rg,i)=>{
+          const st = i<r.regionIdx?'done':i===r.regionIdx?'cur':'locked';
+          const stp = WILD_STEPS(rg);
+          let pips='';
+          if(i===r.regionIdx){
+            for(let s=0;s<stp;s++) pips+=`<div class="step-pip ${s<r.step?'done':s===r.step?'cur':''}"></div>`;
+            pips+=`<div class="step-pip boss ${r.step>=stp?'cur':''} ${r.step>stp?'done':''}" title="Guardião"></div>`;
+          }
+          return `<div class="region-node ${st}">
+            <div class="node-dot"></div><div class="ricon">${rg.icon}</div>
+            <div style="flex:1"><h3>${rg.name} ${i===r.regionIdx?'<span style="color:var(--gold);font-size:12px">◂ atual</span>':''}</h3>
+            <div class="rmyth">${rg.myth}</div>
+            <div class="rmeta">Enty selvagens Nv ${rg.lv[0]}–${rg.lv[1]} · Guardião: <b style="color:var(--warning)">${SPECIES[rg.boss].name}</b> Nv ${rg.blv}</div>
+            ${pips?`<div class="step-pips">${pips}</div>`:''}</div>
+          </div>`;}).join('')}
+        </div>
+      </div>
+      <div class="atlas-actions">
+        <button class="btn" data-act="explore">⚔ ${r.step>=steps?'Enfrentar o Guardião':'Explorar '+cur.name}</button>
+        <button class="btn ghost" data-act="codex">📚 Códice (${r.owned.length})</button>
+        ${r.sanctuary?`<button class="btn ghost" data-act="shop">🏛 Santuário</button>`:''}
+      </div>
+    </div>
+    <div class="side-col">
+      <div class="panel">
+        <div class="sec-title">Equipe Ativa · ${r.party.length}/4</div>
+        ${partyEntys().map(e=>{const s=SPECIES[e.sp];return `
+          <div class="party-slot">
+            ${sigil(e.sp,46)}
+            <div class="ps-info">
+              <div class="ps-name">${s.name} ${typeTag(s.type)}</div>
+              <div class="ps-lv">Nv ${e.level} · ${e.hp}/${maxHpOf(e)} HP ${statusBadge(e)}</div>
+              ${hpBar(e)}
+            </div>
+          </div>`;}).join('')||'<div style="padding:14px" class="muted">Nenhum Enty na equipe.</div>'}
+      </div>
+      <div class="panel" style="padding-bottom:14px">
+        <div class="sec-title">Cartas Rúnicas</div>
+        <div class="inv-strip" style="padding:0 14px">${CARD_ORDER.map(k=>`
+          <div class="inv-card" title="${CARDS[k].desc}"><div class="dot" style="background:${CARDS[k].c}"></div>${r.cards[k]||0}</div>`).join('')}
+        </div>
+      </div>
+      <div class="panel" style="padding:14px">
+        <div class="muted" style="font-size:11px;line-height:1.7">
+          <b style="color:var(--cyan)">Dica do Grimório:</b> enfraqueça o Enty antes de selar. Sono dobra a chance de captura; a <b style="color:#b0703c">Carta Bronze</b> prende humanoides sem falha; guarde a <b style="color:#f5c542">Dourada</b> para evoluir Luz, Fada e Celestial.
+        </div>
+      </div>
+    </div>
+  </div></div>`;
+}
+
+/* ---------- BATALHA ---------- */
+function startBattle(){
+  const r=G.run, rg=REGIONS[r.regionIdx], steps=WILD_STEPS(rg);
+  const isBoss = r.step>=steps;
+  const spId = isBoss?rg.boss:pick(rg.wild);
+  const lv = isBoss?rg.blv:rg.lv[0]+ri(rg.lv[1]-rg.lv[0]+1);
+  const enemy = makeEnty(spId, Math.max(1,Math.round(lv*DIFF[G.difficulty].lvMul)));
+  const aliveIdx = partyEntys().findIndex(e=>e.hp>0);
+  if(aliveIdx<0){ G.screen='defeat'; render(); return; }
+  partyEntys().forEach(e=>{e.stages={atk:0,def:0};e.silver=0;});
+  G.battle = {enemy, playerIdx:aliveIdx, sub:null, busy:false, over:false, boss:isBoss, turn:0, log:[], token:++G.gen};
+  G.screen='battle'; render();
+  blog(`Um <b>${SPECIES[spId].name}</b> ${isBoss?'Guardião':'selvagem'} surgiu das brumas de ${rg.name}!`,'sys');
+  if(isBoss) blog(`⚠ Este é o Guardião da região. Capturá-lo é possível — mas difícil.`,'sys');
+}
+function playerEnty(){ return partyEntys()[G.battle.playerIdx]; }
+function blog(html, cls=''){
+  const b=G.battle; if(!b) return;
+  b.log.push({html,cls});
+  if(b.log.length>60) b.log.shift();
+  const el=$('#b-log');
+  if(el){ el.insertAdjacentHTML('beforeend',`<div class="ln ${cls}">${html}</div>`); el.scrollTop=el.scrollHeight; }
+}
+function renderBattleScreen(){
+  const b=G.battle, e=b.enemy, p=playerEnty();
+  const es=SPECIES[e.sp], ps=SPECIES[p.sp];
+  app.innerHTML=`<div class="screen battle-wrap">
+    <div class="battle-stage" id="stage" style="--eh:${TYPES[es.type].c}22;--ph:${TYPES[ps.type].c}22">
+      <div class="combatant enemy" id="c-enemy">
+        ${b.boss?'<div class="boss-crown">♛ GUARDIÃO DA REGIÃO</div>':''}
+        <div class="c-sigil">${sigil(e.sp,170)}</div>
+        <div class="c-name">${es.name}</div>
+        <div class="c-meta">${typeTag(es.type)}<span class="c-lv">Nv ${e.level}</span></div>
+        <div class="c-hp">${hpBar(e)}<div class="c-hpnum" id="e-hpnum">${e.hp}/${maxHpOf(e)}</div></div>
+        <div class="status-row" id="e-status">${statusBadge(e)}</div>
+      </div>
+      <div class="vs-rune">⚔</div>
+      <div class="combatant player" id="c-player">
+        <div class="c-sigil">${sigil(p.sp,170)}</div>
+        <div class="c-name">${ps.name}</div>
+        <div class="c-meta">${typeTag(ps.type)}<span class="c-lv">Nv ${p.level}</span></div>
+        <div class="c-hp">${hpBar(p)}<div class="c-hpnum" id="p-hpnum">${p.hp}/${maxHpOf(p)}</div></div>
+        <div class="status-row" id="p-status">${statusBadge(p)}${p.silver?`<span class="sbadge" style="background:#c9d1d922;color:#c9d1d9;border:1px solid #c9d1d955">PRATA ×${p.silver}</span>`:''}</div>
+      </div>
+    </div>
+    <div class="battle-log panel" id="b-log">${b.log.map(l=>`<div class="ln ${l.cls}">${l.html}</div>`).join('')}</div>
+    <div class="action-bar" id="action-bar"></div>
+    <div id="submenu"></div>
+  </div>`;
+  renderActions();
+  const el=$('#b-log'); el.scrollTop=el.scrollHeight;
+}
+function updateBattleUI(){
+  const b=G.battle; if(!b) return;
+  const e=b.enemy, p=playerEnty();
+  const eh=$('#c-enemy'), ph=$('#c-player');
+  if(eh){ eh.querySelector('.hpbar i').style.width=(clamp(e.hp/maxHpOf(e),0,1)*100)+'%';
+    eh.querySelector('.hpbar i').style.background=hpColor(e.hp/maxHpOf(e));
+    $('#e-hpnum').textContent=`${Math.max(0,e.hp)}/${maxHpOf(e)}`;
+    $('#e-status').innerHTML=statusBadge(e);
+    eh.classList.toggle('fainted',e.hp<=0); }
+  if(ph){ ph.querySelector('.hpbar i').style.width=(clamp(p.hp/maxHpOf(p),0,1)*100)+'%';
+    ph.querySelector('.hpbar i').style.background=hpColor(p.hp/maxHpOf(p));
+    $('#p-hpnum').textContent=`${Math.max(0,p.hp)}/${maxHpOf(p)}`;
+    $('#p-status').innerHTML=statusBadge(p)+(p.silver?`<span class="sbadge" style="background:#c9d1d922;color:#c9d1d9;border:1px solid #c9d1d955">PRATA ×${p.silver}</span>`:'');
+    ph.classList.toggle('fainted',p.hp<=0); }
+}
+function renderActions(){
+  const b=G.battle; if(!b) return;
+  const bar=$('#action-bar'); if(!bar) return;
+  const dis=b.busy||b.over?'disabled':'';
+  bar.innerHTML=`
+    <button class="abtn ${b.sub==='moves'?'active':''}" data-act="sub" data-s="moves" ${dis}>⚔ Golpes<small>1–4</small></button>
+    <button class="abtn ${b.sub==='cards'?'active':''}" data-act="sub" data-s="cards" ${dis}>🃏 Cartas<small>Q</small></button>
+    <button class="abtn ${b.sub==='switch'?'active':''}" data-act="sub" data-s="switch" ${dis}>🔄 Trocar<small>W</small></button>
+    <button class="abtn" data-act="flee" ${dis}>🏃 Fugir<small>E</small></button>`;
+  const sm=$('#submenu');
+  if(!b.sub){ sm.innerHTML=''; return; }
+  const p=playerEnty();
+  if(b.sub==='moves'){
+    const allZero=p.moves.every(m=>m.pp<=0);
+    sm.innerHTML=`<div class="submenu panel"><div class="move-grid">
+      ${p.moves.map((m,i)=>{const mv=MOVES[m.id],T=TYPES[mv.t];return `
+        <button class="move-btn" style="--mc:${T.c}" data-act="move" data-i="${i}" ${m.pp<=0||b.busy?'disabled':''}>
+          <div class="mv-name"><span>${mv.n}</span><span style="color:${T.c}">${T.g}</span></div>
+          <div class="mv-meta"><span>${T.n}</span><span>Poder ${mv.p||'—'}</span><span>Prec ${mv.a}%</span><span>PP ${m.pp}/${mv.pp}</span></div>
+        </button>`;}).join('')}
+      ${allZero?`<button class="move-btn" style="--mc:var(--danger)" data-act="struggle"><div class="mv-name"><span>Último Fôlego</span><span>💢</span></div><div class="mv-meta"><span>Sem PP restante</span><span>Poder 40</span></div></button>`:''}
+    </div></div>`;
+  } else if(b.sub==='cards'){
+    sm.innerHTML=`<div class="submenu panel"><div class="card-grid">
+      ${CARD_ORDER.map(k=>{const c=CARDS[k],n=G.run.cards[k]||0;return `
+        <button class="use-card" style="--cc:${c.c}" data-act="usecard" data-k="${k}" ${n<=0||b.busy?'disabled':''}>
+          <div class="uc-top"><div class="uc-swatch" style="background:linear-gradient(160deg,${c.c},color-mix(in srgb,${c.c} 50%,#000))"></div>
+          <b>${c.n.replace('Carta ','')}</b><span class="uc-count">×${n}</span></div>
+          <small>${c.desc}</small>
+        </button>`;}).join('')}
+    </div></div>`;
+  } else if(b.sub==='switch'){
+    sm.innerHTML=`<div class="submenu panel"><div class="switch-list">
+      ${partyEntys().map((e,i)=>{const s=SPECIES[e.sp];return `
+        <button class="switch-btn" data-act="switch" data-i="${i}" ${i===b.playerIdx||e.hp<=0||b.busy?'disabled':''}>
+          ${sigil(e.sp,42)}
+          <div class="sb-info"><b style="font-size:13px">${s.name}</b> <span class="muted" style="font-size:11px">Nv ${e.level}</span>
+          ${hpBar(e)}<span class="muted" style="font-size:10px">${e.hp}/${maxHpOf(e)} HP ${i===b.playerIdx?'· ativo':''}</span></div>
+          ${typeTag(s.type)}
+        </button>`;}).join('')}
+    </div></div>`;
+  }
+}
+function floatDmg(side, txt, color){
+  const el=$(side==='enemy'?'#c-enemy':'#c-player'); if(!el) return;
+  const d=document.createElement('div'); d.className='dmg-float'; d.textContent=txt; d.style.color=color;
+  d.style.left=(30+ri(40))+'%'; d.style.top='30%'; el.appendChild(d);
+  setTimeout(()=>d.remove(),1100);
+}
+function shakeStage(){ const s=$('#stage'); if(s){s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');} }
+function hitAnim(side){
+  const el=$(side==='enemy'?'#c-enemy':'#c-player');
+  if(el){el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');}
+}
+
+/* ---------- MOTOR DE BATALHA ---------- */
+function calcDamage(a,d,mv){
+  const as=statsOf(a), ds=statsOf(d), L=a.level;
+  let base=Math.floor(Math.floor(2*L/5)+2);
+  base=Math.floor(base*mv.p*as.atk/ds.def);
+  base=Math.floor(base/50)+2;
+  const parts=[`base ${base}`];
+  let dmg=base;
+  const crit = rng()<1/16;
+  if(crit){dmg*=2;parts.push('crítico ×2');}
+  const roll=85+ri(16);
+  dmg=Math.floor(dmg*roll/100); parts.push(`roll ${roll}%`);
+  const stab = mv.t===SPECIES[a.sp].type?1.5:1;
+  if(stab>1){dmg=Math.floor(dmg*1.5);parts.push('STAB ×1,5');}
+  const tm=typeMult(mv.t,SPECIES[d.sp].type);
+  dmg=Math.floor(dmg*tm); if(tm!==1)parts.push(`tipo ×${tm}`);
+  if(a.status==='queimando'){dmg=Math.floor(dmg*.5);parts.push('queimadura ×0,5');}
+  return {dmg:Math.max(1,dmg),crit,tm,parts,roll};
+}
+function canAct(e){
+  if(e.status==='sono'){
+    e.statusTurns--;
+    if(e.statusTurns<=0 || rng()<.33){ e.status=null; blog(`${SPECIES[e.sp].name} acordou!`,'sys'); return true; }
+    blog(`${SPECIES[e.sp].name} está dormindo…`,'sys'); return false;
+  }
+  if(e.status==='atordoado' && rng()<.25){ blog(`${SPECIES[e.sp].name} está atordoado e não conseguiu agir!`,'bad'); return false; }
+  return true;
+}
+async function doMove(a,d,mv,token){
+  if(token!==G.gen||G.battle.over) return;
+  const an=SPECIES[a.sp].name, dn=SPECIES[d.sp].name;
+  if(!canAct(a)){ updateBattleUI(); await sleep(500); return; }
+  blog(`<b>${an}</b> usou <b style="color:${TYPES[mv.t].c}">${mv.n}</b>!`);
+  await sleep(420); if(token!==G.gen) return;
+  if(rng()*100 >= mv.a){ blog(`Mas errou o alvo!`,'bad'); SFX.click(); await sleep(420); return; }
+  if(mv.heal){
+    const amt=Math.floor(maxHpOf(a)*mv.heal);
+    a.hp=clamp(a.hp+amt,0,maxHpOf(a));
+    blog(`${an} recuperou <b class="good">${amt}</b> HP.`,'good'); SFX.heal();
+    burstAtEl($(a===playerEnty()?'#c-player':'#c-enemy'),'#5ad17a',18);
+    updateBattleUI(); await sleep(500); return;
+  }
+  if(mv.buff){
+    const k=mv.buff;
+    if(a.stages[k]<3){ a.stages[k]++; blog(`${an} aumentou seu ${k==='atk'?'Ataque':'Defesa'}! (${a.stages[k]>0?'+':''}${a.stages[k]})`,'good'); }
+    else blog(`O ${k==='atk'?'Ataque':'Defesa'} de ${an} não pode subir mais.`,'sys');
+    SFX.heal(); updateBattleUI(); await sleep(500); return;
+  }
+  if(mv.sleep){
+    if(d.status){ blog(`${dn} já está sob um efeito de status.`,'sys'); }
+    else { d.status='sono'; d.statusTurns=2+ri(3); blog(`${dn} adormeceu profundamente!`,'good'); SFX.heal(); }
+    updateBattleUI(); await sleep(500); return;
+  }
+  const r=calcDamage(a,d,mv);
+  d.hp=Math.max(0,d.hp-r.dmg);
+  const side = d===G.battle.enemy?'enemy':'player';
+  hitAnim(side); shakeStage();
+  floatDmg(side,'-'+r.dmg, r.crit?'var(--warning)':r.tm>1?'var(--ember)':r.tm<1?'var(--muted)':'var(--text)');
+  burstAtEl($(side==='enemy'?'#c-enemy':'#c-player'), TYPES[mv.t].c, r.crit?40:24, r.crit?7:5);
+  r.crit?SFX.crit():SFX.hit();
+  let msg=`Causou <b>${r.dmg}</b> de dano.`;
+  if(r.crit) msg+=' <span class="crit">Golpe crítico!</span>';
+  if(r.tm>1) msg+=' <span class="good">É super eficaz!</span>';
+  if(r.tm<1&&r.tm>0) msg+=' <span class="muted">Não é muito eficaz…</span>';
+  if(r.tm===0) msg+=' Não afetou o alvo.';
+  blog(msg, r.crit?'crit':'');
+  blog(`<span class="calc">↳ ${r.parts.join(' · ')}</span>`);
+  if(mv.drain){ const h=Math.floor(r.dmg*mv.drain); a.hp=clamp(a.hp+h,0,maxHpOf(a)); blog(`${an} drenou <b class="good">${h}</b> HP.`,'good'); }
+  if(d.hp>0 && !d.status){
+    if(mv.stun && rng()<mv.stun){ d.status='atordoado'; blog(`${dn} ficou atordoado!`,'good'); }
+    else if(mv.burn && rng()<mv.burn){ d.status='queimando'; blog(`${dn} está queimando!`,'bad'); }
+  }
+  updateBattleUI(); await sleep(620);
+}
+function enemyAI(){
+  const e=G.battle.enemy, p=playerEnty();
+  const usable=e.moves.filter(m=>m.pp>0);
+  if(!usable.length) return {id:'investida',pp:1,_struggle:true};
+  let best=null,bs=-1;
+  for(const m of usable){
+    const mv=MOVES[m.id]; let score=50;
+    if(mv.p>0){
+      const tm=typeMult(mv.t,SPECIES[p.sp].type);
+      score += mv.p*tm*(mv.t===SPECIES[e.sp].type?1.5:1)*(mv.a/100);
+      const est=calcDamage(e,p,mv).dmg;
+      if(est>=p.hp) score+=120;
+    } else if(mv.heal){ score += e.hp<maxHpOf(e)*.4?90:-30; }
+    else if(mv.buff){ score += G.battle.turn<2?55:5; }
+    else if(mv.sleep){ score += p.status?-40:60; }
+    score += ri(25);
+    if(score>bs){bs=score;best=m;}
+  }
+  return best;
+}
+async function enemyTurn(token){
+  const b=G.battle; if(token!==G.gen||b.over) return;
+  const e=b.enemy, p=playerEnty();
+  if(e.hp<=0||p.hp<=0) return;
+  const m=enemyAI(); if(!m._struggle) m.pp--;
+  await doMove(e,p,MOVES[m.id],token);
+  await postTurn(token);
+}
+async function postTurn(token){
+  const b=G.battle; if(token!==G.gen||b.over) return;
+  for(const e of [b.enemy,playerEnty()]){
+    if(e.hp>0&&e.status==='queimando'){
+      const dot=Math.max(1,Math.floor(maxHpOf(e)/16));
+      e.hp=Math.max(0,e.hp-dot);
+      blog(`${SPECIES[e.sp].name} sofre ${dot} de dano da queimadura.`,'bad');
+    }
+  }
+  updateBattleUI();
+  if(b.enemy.hp<=0){ await winBattle(false,token); return; }
+  if(playerEnty().hp<=0){ await handleFaint(token); return; }
+  b.turn++; G.run.stats.turns++;
+}
+async function handleFaint(token){
+  const b=G.battle; if(token!==G.gen) return;
+  const p=playerEnty();
+  blog(`<b>${SPECIES[p.sp].name}</b> caiu em combate!`,'bad'); SFX.faint();
+  G.run.stats.fainted++;
+  updateBattleUI(); await sleep(700); if(token!==G.gen) return;
+  const next=partyEntys().findIndex(e=>e.hp>0);
+  if(next<0){ b.over=true; G.screen='defeat'; render(); return; }
+  b.playerIdx=next; b.sub=null;
+  blog(`Você enviou <b>${SPECIES[playerEnty().sp].name}</b>!`,'sys');
+  renderBattleScreen();
+}
+async function playerMove(i){
+  const b=G.battle; if(!b||b.busy||b.over) return;
+  const p=playerEnty(), m=p.moves[i]; if(!m||m.pp<=0) return;
+  b.busy=true; b.sub=null; renderActions();
+  const token=G.gen; m.pp--;
+  const em=enemyAI();
+  const pFirst = statsOf(p).spd>=statsOf(b.enemy).spd ? (statsOf(p).spd===statsOf(b.enemy).spd?rng()<.5:true) : false;
+  if(pFirst){
+    await doMove(p,b.enemy,MOVES[m.id],token);
+    if(token!==G.gen) return;
+    if(b.enemy.hp<=0){ await winBattle(false,token); return; }
+    if(!em._struggle) em.pp--;
+    await doMove(b.enemy,p,MOVES[em.id],token);
+    await postTurn(token);
+  } else {
+    if(!em._struggle) em.pp--;
+    await doMove(b.enemy,p,MOVES[em.id],token);
+    if(token!==G.gen) return;
+    if(p.hp<=0){ await postTurn(token); if(b.over||token!==G.gen) return; }
+    if(p.hp>0){ await doMove(playerEnty(),b.enemy,MOVES[m.id],token); await postTurn(token); }
+  }
+  if(token!==G.gen) return;
+  b.busy=false; renderActions(); updateBattleUI();
+}
+async function struggle(){
+  const b=G.battle; if(!b||b.busy||b.over) return;
+  b.busy=true; b.sub=null; renderActions();
+  const token=G.gen, p=playerEnty();
+  await doMove(p,b.enemy,{n:'Último Fôlego',t:'besta',p:40,a:100},token);
+  if(token!==G.gen) return;
+  if(b.enemy.hp<=0){ await winBattle(false,token); return; }
+  await enemyTurn(token);
+  if(token!==G.gen) return;
+  b.busy=false; renderActions();
+}
+async function switchEnty(i){
+  const b=G.battle; if(!b||b.busy||b.over) return;
+  const party=partyEntys(); if(i===b.playerIdx||!party[i]||party[i].hp<=0) return;
+  b.busy=true; b.sub=null; renderActions();
+  const token=G.gen;
+  const old=playerEnty(); old.stages={atk:0,def:0}; old.silver=0;
+  b.playerIdx=i;
+  blog(`Você trocou para <b>${SPECIES[playerEnty().sp].name}</b>!`,'sys');
+  renderBattleScreen(); await sleep(500); if(token!==G.gen) return;
+  await enemyTurn(token);
+  if(token!==G.gen) return;
+  b.busy=false; renderActions();
+}
+async function flee(){
+  const b=G.battle; if(!b||b.busy||b.over) return;
+  if(b.boss){ toast('O Guardião bloqueia a fuga!'); blog('Não é possível fugir de um Guardião.','bad'); return; }
+  b.busy=true; b.sub=null; renderActions();
+  const token=G.gen;
+  const chance=clamp(.5+(statsOf(playerEnty()).spd-statsOf(b.enemy).spd)/200,.25,.95);
+  if(rng()<chance){
+    blog('Você escapou para as brumas…','sys'); SFX.click();
+    await sleep(500); if(token!==G.gen) return;
+    b.over=true; G.screen='atlas'; render();
+  } else {
+    blog('A fuga falhou!','bad');
+    await enemyTurn(token);
+    if(token!==G.gen) return;
+    b.busy=false; renderActions();
+  }
+}
+
+/* ---------- CAPTURA ---------- */
+function captureMath(target,card){
+  if(card==='preta') return {guaranteed:true,a:255,b:65535,shakes:4,reason:'Selo absoluto'};
+  if(card==='bronze'&&SPECIES[target.sp].type==='humanoide') return {guaranteed:true,a:255,b:65535,shakes:4,reason:'Bronze prende humanoides'};
+  const bonus = card==='bronze'?0.5:(CARDS[card].mult||1);
+  const mx=maxHpOf(target), cur=target.hp;
+  let a=Math.floor((3*mx-2*cur)*SPECIES[target.sp].rate*bonus/(3*mx));
+  const stB = target.status==='sono'?2:target.status?1.5:1;
+  a=Math.floor(a*stB*DIFF[G.difficulty].capMul);
+  if(a>=255) return {guaranteed:true,a:255,b:65535,shakes:4,reason:'a ≥ 255'};
+  a=Math.max(1,a);
+  const b=Math.floor(1048560/Math.floor(Math.sqrt(Math.floor(Math.sqrt(Math.floor(16711680/a))))));
+  let shakes=0; for(let i=0;i<4;i++){ if(ri(65536)<b) shakes++; else break; }
+  return {guaranteed:false,a,b,shakes,success:shakes===4,stB,bonus};
+}
+async function useCard(k){
+  const b=G.battle; if(!b||b.busy||b.over) return;
+  if((G.run.cards[k]||0)<=0) return;
+  const c=CARDS[k], p=playerEnty(), token=G.gen;
+  if(c.kind==='buff'){
+    if(p.silver>=3){ toast('A prata já atingiu o limite de +60%.'); return; }
+    b.busy=true; b.sub=null; renderActions();
+    G.run.cards[k]--; p.silver++;
+    blog(`Você ativou a <b style="color:#c9d1d9">Carta Prata</b>: Ataque de ${SPECIES[p.sp].name} +20%! (×${p.silver})`,'good');
+    SFX.heal(); burstAtEl($('#c-player'),'#c9d1d9',26);
+    updateBattleUI(); renderActions(); await sleep(600); if(token!==G.gen) return;
+    await enemyTurn(token); if(token!==G.gen) return;
+    b.busy=false; renderActions(); return;
+  }
+  if(c.kind==='evolve'){
+    const sp=SPECIES[p.sp];
+    if(!sp.evo || !GOLD_TYPES.includes(sp.type)){
+      blog(`A Carta Dourada só responde a Enty de <b>Luz, Fada ou Celestial</b> com evolução pendente. A carta não foi consumida.`,'sys');
+      toast('A Dourada não reagiu a este Enty.'); return;
+    }
+    b.busy=true; b.sub=null; renderActions();
+    G.run.cards[k]--;
+    await evolveEnty(p,true); if(token!==G.gen) return;
+    await enemyTurn(token); if(token!==G.gen) return;
+    b.busy=false; renderActions(); updateBattleUI(); return;
+  }
+  // captura
+  b.busy=true; b.sub=null; renderActions();
+  G.run.cards[k]--;
+  const result=captureMath(b.enemy,k);
+  blog(`Você lançou a <b style="color:${c.c==='#1c1c26'?'#9d6bff':c.c}">${c.n}</b>!`,'sys');
+  const ok=await captureSequence(k,result,token);
+  if(token!==G.gen) return;
+  if(ok){
+    await captureEnty(token);
+  } else {
+    blog(`O selo se partiu! ${SPECIES[b.enemy.sp].name} escapou da carta.`,'bad');
+    await sleep(400); if(token!==G.gen) return;
+    await enemyTurn(token); if(token!==G.gen) return;
+    b.busy=false; renderActions();
+  }
+}
+async function captureSequence(k,result,token){
+  const c=CARDS[k];
+  const ov=document.createElement('div'); ov.id='capture-overlay';
+  ov.innerHTML=`<div class="cap-label">Selando ${SPECIES[G.battle.enemy.sp].name}…</div>
+    <div class="big-card fly" id="big-card" style="--cc:${c.c}"><div class="bc-rune">${c.rune}</div></div>
+    <div class="shake-pips">${[0,1,2,3].map(i=>`<div class="shake-pip" id="pip-${i}"></div>`).join('')}</div>
+    <div class="cap-math">${result.guaranteed?result.reason:`a=${result.a} · b=${result.b} · 4 verificações`}</div>`;
+  document.body.appendChild(ov);
+  SFX.throw();
+  await sleep(650); if(token!==G.gen){ov.remove();return false;}
+  const card=$('#big-card');
+  const n=result.guaranteed?4:result.shakes;
+  for(let i=0;i<4;i++){
+    if(token!==G.gen){ov.remove();return false;}
+    if(i<n){
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      SFX.tick();
+      await sleep(560); if(token!==G.gen){ov.remove();return false;}
+      $(`#pip-${i}`).classList.add('ok');
+      await sleep(240);
+    } else {
+      $(`#pip-${i}`).classList.add('no');
+      card.classList.add('break'); SFX.fail();
+      await sleep(650); ov.remove(); return false;
+    }
+  }
+  card.classList.add('seal'); SFX.capture();
+  burst(innerWidth/2, innerHeight/2, c.c==='#1c1c26'?'#9d6bff':c.c, 60, 8);
+  await sleep(850); ov.remove();
+  return true;
+}
+async function captureEnty(token){
+  const b=G.battle, e=b.enemy;
+  e.status=null; e.stages={atk:0,def:0}; e.silver=0;
+  addToOwned(e);
+  G.run.stats.captures++;
+  const ecos=Math.round((20+e.level)*DIFF[G.difficulty].ecosMul);
+  G.run.ecos+=ecos;
+  blog(`✦ <b>${SPECIES[e.sp].name}</b> foi selado no Códice! +${ecos} Ecos.`,'good');
+  b.over=true;
+  await sleep(500); if(token!==G.gen) return;
+  await winBattle(true,token);
+}
+
+/* ---------- EVOLUÇÃO ---------- */
+async function evolveEnty(e, inBattle){
+  const sp=SPECIES[e.sp], to=SPECIES[sp.evo.to];
+  const oldMax=maxHpOf(e);
+  const ov=document.createElement('div'); ov.className='overlay';
+  ov.innerHTML=`<div class="modal panel" style="text-align:center">
+    <div class="title-rune">Evolução Forçada · Carta Dourada</div>
+    <div class="evolve-stage" id="evo-stage">${sigil(e.sp,170)}</div>
+    <h2 style="font-size:22px">${sp.name} está evoluindo…</h2></div>`;
+  document.body.appendChild(ov);
+  SFX.evolve();
+  burst(innerWidth/2, innerHeight/2, '#f5c542', 50, 7);
+  await sleep(1300);
+  e.sp=sp.evo.to;
+  const newMax=maxHpOf(e);
+  e.hp=clamp(e.hp+(newMax-oldMax),1,newMax);
+  e.moves=movesFor(e.sp);
+  $('#evo-stage').innerHTML=sigil(e.sp,180);
+  ov.querySelector('h2').innerHTML=`<span style="color:var(--gold)">${sp.name}</span> → <span style="color:var(--gold)">${to.name}</span>!`;
+  burst(innerWidth/2, innerHeight/2, TYPES[to.type].c, 70, 9);
+  await sleep(1500);
+  ov.remove();
+  if(inBattle){ blog(`✦ <b>${to.name}</b> despertou! Seus stats foram recalculados.`,'good'); renderBattleScreen(); }
+  saveGame();
+}
+function checkLevelEvolve(e){
+  const sp=SPECIES[e.sp];
+  if(sp.evo && sp.evo.lvl && e.level>=sp.evo.lvl && !GOLD_TYPES.includes(sp.type)){
+    const oldMax=maxHpOf(e);
+    e.sp=sp.evo.to;
+    e.hp=clamp(e.hp+(maxHpOf(e)-oldMax),1,maxHpOf(e));
+    e.moves=movesFor(e.sp);
+    return SPECIES[e.sp].name;
+  }
+  return null;
+}
+
+/* ---------- VITÓRIA / RECOMPENSAS ---------- */
+async function winBattle(captured,token){
+  const b=G.battle; if(!b||b.over&&!captured) return;
+  b.over=true;
+  const e=b.enemy, sp=SPECIES[e.sp], r=G.run;
+  r.stats.battles++;
+  const isBoss=b.boss;
+  if(isBoss) r.stats.bosses++;
+  let exp=Math.floor(sp.yield*e.level/7); if(isBoss) exp=Math.floor(exp*1.5);
+  const ecos=Math.round((isBoss?60:8)*DIFF[G.difficulty].ecosMul);
+  r.ecos+=ecos;
+  const rewards=[`+${ecos} ◈ Ecos`];
+  // drops
+  const drops={};
+  const rollDrop=()=>{const x=rng();return x<.5?'branca':x<.75?'cinza':x<.87?'ocre':x<.95?'prata':x<.99?'bronze':'dourada';};
+  const nd=isBoss?3:1+ri(2);
+  for(let i=0;i<nd;i++){const k=rollDrop();drops[k]=(drops[k]||0)+1;r.cards[k]=(r.cards[k]||0)+1;}
+  if(isBoss){
+    r.cards.cinza+=2; r.cards.ocre+=1; drops.cinza=(drops.cinza||0)+2; drops.ocre=(drops.ocre||0)+1;
+    if(r.regionIdx===1||r.regionIdx===3){ r.cards.dourada+=1; drops.dourada=(drops.dourada||0)+1; }
+    if(r.regionIdx===4){ r.cards.preta+=1; drops.preta=(drops.preta||0)+1; }
+  }
+  Object.keys(drops).forEach(k=>rewards.push(`+${drops[k]} ${CARDS[k].n.replace('Carta ','')}`));
+  // exp + level
+  const lvUps=[]; const evos=[];
+  partyEntys().forEach(pe=>{
+    if(pe.hp<=0) return;
+    pe.exp+=exp;
+    while(pe.level<50 && pe.exp>=expToNext(pe)){
+      pe.level++; const om=maxHpOf(pe); pe.hp=clamp(pe.hp+10,1,om); lvUps.push(`${SPECIES[pe.sp].name} → Nv ${pe.level}`);
+      const ev=checkLevelEvolve(pe); if(ev) evos.push(ev);
+    }
+  });
+  if(captured) rewards.push(`✦ ${sp.name} selado!`);
+  SFX.victory();
+  // avanço
+  const steps=WILD_STEPS(REGIONS[r.regionIdx]);
+  let advanced=false, finished=false;
+  if(isBoss){
+    if(r.regionIdx>=REGIONS.length-1){ finished=true; }
+    else { r.regionIdx++; r.step=0; r.sanctuary=true; fullRestore(); advanced=true; }
+  } else { r.step++; healParty(.3); }
+  saveGame();
+  await sleep(600); if(token!==G.gen) return;
+  showResult({captured,isBoss,exp,rewards,lvUps,evos,advanced,finished,enemy:sp});
+}
+function showResult(d){
+  const ov=document.createElement('div'); ov.className='overlay'; ov.id='result-ov';
+  ov.innerHTML=`<div class="modal panel" style="text-align:center">
+    <div class="title-rune">${d.isBoss?'Guardião Superado':'Encontro Vencido'}</div>
+    <h2>${d.captured?'✦ Lenda Selada!':'⚔ Vitória!'}</h2>
+    <p class="muted" style="font-size:13px">${d.captured?`${d.enemy.name} agora faz parte do seu Códice.`:`${d.enemy.name} foi derrotado.`} +${d.exp} EXP para a equipe.</p>
+    <div class="reward-row" style="justify-content:center">${d.rewards.map(x=>`<div class="reward-chip">${x}</div>`).join('')}</div>
+    ${d.lvUps.length?`<div style="margin:8px 0;font-size:12px;color:var(--success)">${d.lvUps.join(' · ')}</div>`:''}
+    ${d.evos.length?`<div style="margin:8px 0;font-size:13px;color:var(--gold)">✦ Evoluiu: ${d.evos.join(', ')}!</div>`:''}
+    ${d.advanced?`<p style="font-size:12px;color:var(--cyan);margin:10px 0">🏛 Equipe restaurada. O Santuário está aberto — reabasteça suas cartas antes da próxima região.</p>`:''}
+    ${d.finished?`<p style="font-size:13px;color:var(--gold);margin:10px 0">O Abismo Primordial foi selado. O Códice está completo.</p>`:''}
+    <button class="btn" data-act="result-continue" data-fin="${d.finished?1:0}" data-adv="${d.advanced?1:0}" style="margin-top:14px">
+      ${d.finished?'✦ Ver o Desfecho':d.advanced?'🏛 Visitar Santuário':'Continuar a Expedição'}</button>
+  </div>`;
+  document.body.appendChild(ov);
+}
+
+/* ---------- CÓDICE ---------- */
+function renderCodex(){
+  const r=G.run, f=G.codexFilter;
+  let list=[...r.owned];
+  if(f.q) list=list.filter(e=>SPECIES[e.sp].name.toLowerCase().includes(f.q.toLowerCase()));
+  if(f.type) list=list.filter(e=>SPECIES[e.sp].type===f.type);
+  if(f.region) list=list.filter(e=>SPECIES[e.sp].region===f.region);
+  if(f.sort==='level') list.sort((a,b)=>b.level-a.level);
+  else if(f.sort==='name') list.sort((a,b)=>SPECIES[a.sp].name.localeCompare(SPECIES[b.sp].name));
+  else if(f.sort==='quality') list.sort((a,b)=>ivQuality(b)-ivQuality(a));
+  else list.sort((a,b)=>b.uid-a.uid);
+  app.innerHTML=`<div class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+      <div><div class="title-rune" style="margin:0">Registro de Selos</div><h1 style="font-size:30px;color:var(--parchment)">Códice das Lendas</h1></div>
+      <button class="btn ghost small" data-act="atlas">← Voltar ao Atlas</button>
+    </div>
+    <div class="codex-tools">
+      <input id="cx-q" placeholder="Buscar Enty…" value="${esc(f.q)}">
+      <select id="cx-type"><option value="">Todos os tipos</option>${Object.keys(TYPES).map(k=>`<option value="${k}" ${f.type===k?'selected':''}>${TYPES[k].n}</option>`).join('')}</select>
+      <select id="cx-region"><option value="">Todas as origens</option>${REGIONS.map(rg=>`<option value="${rg.id}" ${f.region===rg.id?'selected':''}>${rg.myth}</option>`).join('')}</select>
+      <select id="cx-sort"><option value="recent" ${f.sort==='recent'?'selected':''}>Mais recentes</option><option value="level" ${f.sort==='level'?'selected':''}>Maior nível</option><option value="quality" ${f.sort==='quality'?'selected':''}>Essência (IVs)</option><option value="name" ${f.sort==='name'?'selected':''}>Nome</option></select>
+    </div>
+    <div class="muted" style="font-size:12px;margin-bottom:12px">${list.length} de ${r.owned.length} Enty · ${new Set(r.owned.map(e=>e.sp)).size} espécies distintas</div>
+    <div class="codex-grid">${list.map(e=>{const s=SPECIES[e.sp];const inP=r.party.includes(e.uid);return `
+      <div class="panel codex-card ${inP?'in-party':''}" data-act="detail" data-uid="${e.uid}">
+        ${inP?'<div class="party-mark">NA EQUIPE</div>':''}
+        ${sigil(e.sp,92)}
+        <div class="cc-name">${s.name}</div>
+        <div class="cc-sub">Nv ${e.level} · ${typeTag(s.type)}</div>
+        <div class="cc-sub" style="color:var(--cyan)">Essência ${ivQuality(e)}%</div>
+      </div>`;}).join('')||'<div class="muted" style="padding:30px">Nenhum Enty encontrado. Explore o Atlas para selar lendas.</div>'}
+    </div>
+  </div>`;
+}
+function renderDetail(uid){
+  const e=ownedByUid(uid); if(!e) return;
+  const s=SPECIES[e.sp], st=statsOf(e), inP=G.run.party.includes(uid);
+  const canGold = s.evo && GOLD_TYPES.includes(s.type) && (G.run.cards.dourada||0)>0;
+  const ov=document.createElement('div'); ov.className='overlay'; ov.id='detail-ov';
+  ov.innerHTML=`<div class="modal panel" style="max-width:760px">
+    <button class="close-x" data-act="close-detail">✕</button>
+    <div class="detail-grid">
+      <div style="text-align:center">${sigil(e.sp,190)}
+        <div style="margin-top:10px">${typeTag(s.type)}</div>
+        <div class="muted" style="font-size:11px;margin-top:6px">${REGIONS.find(r=>r.id===s.region)?.myth||'Origem desconhecida'}</div>
+      </div>
+      <div>
+        <h2 style="font-size:26px">${s.name}</h2>
+        <div class="muted" style="font-size:12px">Nível ${e.level} · EXP ${e.exp}/${expToNext(e)} · Essência ${ivQuality(e)}%</div>
+        <div class="lore">${s.lore}</div>
+        <div>
+          ${[['HP',st.hp,maxHpOf(e),'#5ad17a'],['Ataque',st.atk,200,'#ff5a36'],['Defesa',st.def,200,'#5aa7ff'],['Velocidade',st.spd,200,'#f5c542']].map(([n,v,mx,c])=>`
+          <div class="stat-row"><span class="sl">${n}</span><div class="sb"><i style="width:${clamp(v/mx*100,3,100)}%;background:${c}"></i></div><span class="sv">${v}</span></div>`).join('')}
+        </div>
+        <div class="iv-grid">${[['HP',e.ivs.hp],['ATK',e.ivs.atk],['DEF',e.ivs.def],['VEL',e.ivs.spd]].map(([n,v])=>`<div class="iv-cell">${n}<b>${v}</b>/31</div>`).join('')}</div>
+        <div style="margin-top:10px;font-size:11px" class="muted">Golpes: ${e.moves.map(m=>MOVES[m.id].n).join(' · ')}</div>
+        ${s.evo?`<div style="margin-top:10px;font-size:12px;color:var(--gold)">✦ Evolução: ${SPECIES[s.evo.to].name} ${s.evo.gold?'(requer Carta Dourada)':`(Nv ${s.evo.lvl})`}</div>`:''}
+        <div class="detail-actions">
+          ${inP?`<button class="btn ghost small" data-act="remove-party" data-uid="${uid}" ${G.run.party.length<=1?'disabled':''}>Remover da equipe</button>`
+            :`<button class="btn small" data-act="add-party" data-uid="${uid}" ${G.run.party.length>=4?'disabled':''}>Adicionar à equipe</button>`}
+          ${canGold?`<button class="btn small" data-act="gold-evolve" data-uid="${uid}">🌟 Evoluir (Dourada ×${G.run.cards.dourada})</button>`:''}
+          <button class="btn red small" data-act="release" data-uid="${uid}" ${inP&&G.run.party.length<=1?'disabled':''}>Libertar (+${10+e.level} ◈)</button>
+        </div>
+        ${G.run.party.length>=4&&!inP?'<div class="muted" style="font-size:11px;margin-top:8px">Equipe cheia (4). Remova um Enty para abrir espaço.</div>':''}
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+
+/* ---------- SANTUÁRIO ---------- */
+function renderShop(){
+  const r=G.run;
+  app.innerHTML=`<div class="screen">
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="title-rune">Entre Regiões</div>
+      <h1 style="font-size:32px;color:var(--parchment)">🏛 Santuário dos Selos</h1>
+      <p class="muted" style="font-size:13px;margin-top:8px">Sua equipe foi completamente restaurada. Troque Ecos por cartas antes de seguir.</p>
+      <div class="chip" style="display:inline-flex;margin-top:12px;font-size:15px">◈ ${r.ecos} Ecos</div>
+    </div>
+    <div class="shop-grid">${CARD_ORDER.map(k=>{const c=CARDS[k];return `
+      <div class="panel shop-item">
+        <div class="si-swatch" style="background:linear-gradient(160deg,${c.c},color-mix(in srgb,${c.c} 50%,#000))">${c.rune}</div>
+        <h3>${c.n}</h3><p>${c.desc}</p>
+        <div class="price">◈ ${c.price}</div>
+        <div class="muted" style="font-size:11px;margin-bottom:10px">Possui: ${r.cards[k]||0}</div>
+        <button class="btn small" data-act="buy" data-k="${k}" ${r.ecos<c.price?'disabled':''}>Comprar</button>
+      </div>`;}).join('')}
+    </div>
+    <div style="text-align:center;margin-top:26px">
+      <button class="btn" data-act="leave-shop">⚔ Seguir para ${REGIONS[r.regionIdx].name}</button>
+      <button class="btn ghost" data-act="codex" style="margin-left:10px">📚 Códice</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- FIM ---------- */
+function renderEnd(win){
+  const s=G.run.stats;
+  const mins=Math.round((Date.now()-G.run.started)/60000);
+  app.innerHTML=`<div class="screen"><div class="end-wrap">
+    <div class="title-rune">${win?'O Códice Está Completo':'As Brumas Venceram'}</div>
+    <div class="end-title" style="color:${win?'var(--gold)':'var(--danger)'}">${win?'✦ LENDAS SELADAS ✦':'EXPEDIÇÃO ENCERRADA'}</div>
+    <p class="muted" style="font-size:14px;line-height:1.8">${win
+      ?'Você atravessou sete mitologias e selou o Abismo Primordial. Os Enty agora vivem no seu Códice — e as lendas do mundo, através de você, jamais serão esquecidas.'
+      :'Toda a sua equipe caiu em combate. As lendas retornaram às brumas, aguardando um novo caçador digno de seus selos.'}</p>
+    <div class="end-stats">
+      <div class="panel end-stat"><b>${s.captures}</b><span>Enty selados</span></div>
+      <div class="panel end-stat"><b>${new Set(G.run.owned.map(e=>e.sp)).size}</b><span>Espécies</span></div>
+      <div class="panel end-stat"><b>${s.battles}</b><span>Batalhas</span></div>
+      <div class="panel end-stat"><b>${s.bosses}</b><span>Guardiões</span></div>
+      <div class="panel end-stat"><b>${s.turns}</b><span>Turnos</span></div>
+      <div class="panel end-stat"><b>${mins}m</b><span>Duração</span></div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" data-act="newgame">✦ Nova Expedição</button>
+      ${G.run.owned.length?`<button class="btn ghost" data-act="codex">📚 Ver Códice</button>`:''}
+    </div>
+  </div></div>`;
+  if(win){ SFX.victory(); burst(innerWidth/2,innerHeight*.3,'#f5c542',80,9); }
+}
+
+/* ---------- GRIMÓRIO ---------- */
+function renderGrimorio(){
+  const ov=document.createElement('div'); ov.className='overlay'; ov.id='grim-ov';
+  const types=Object.keys(TYPES);
+  ov.innerHTML=`<div class="modal panel" style="max-width:820px">
+    <button class="close-x" data-act="close-grim">✕</button>
+    <h2>📖 Grimório do Caçador</h2>
+    <div class="grim-section"><h3>Como Jogar</h3>
+      <p>Explore cada região do Atlas, enfrente Enty selvagens e derrote (ou capture) o Guardião para avançar. Enfraqueça o alvo, aplique status e lance uma carta de captura. Se toda a equipe cair, a expedição termina. Entre regiões, o Santuário restaura a equipe e vende cartas.</p></div>
+    <div class="grim-section"><h3>As Sete Cartas Rúnicas</h3>
+      <table class="grim"><tr><th>Carta</th><th>Efeito</th></tr>
+      ${CARD_ORDER.map(k=>`<tr><td><span style="display:inline-block;width:12px;height:16px;border-radius:3px;background:${CARDS[k].c};vertical-align:middle;margin-right:6px;border:1px solid #fff3"></span><b>${CARDS[k].n}</b></td><td>${CARDS[k].desc}</td></tr>`).join('')}
+      </table></div>
+    <div class="grim-section"><h3>Fórmula de Captura (aritmética inteira)</h3>
+      <div class="formula-box">a = ⌊(3·HPmax − 2·HPatual) · taxa · bônus_carta / (3·HPmax)⌋ × status × dificuldade<br>
+      se a ≥ 255 → captura garantida<br>
+      b = ⌊1048560 / ⌊√⌊√⌊16711680 / a⌋⌋⌋⌋ → 4 verificações de "tremida"</div>
+      <p>Status: Sono ×2 · Atordoado/Queimando ×1,5. Carta Preta ignora tudo. Bronze garante humanoides.</p></div>
+    <div class="grim-section"><h3>Fórmula de Dano</h3>
+      <div class="formula-box">d = ⌊⌊(⌊2L/5⌋+2) · Poder · ATK / DEF⌋ / 50⌋ + 2<br>
+      → ×crítico(2) → ×roll(85–100%) → ×STAB(1,5) → ×tipo → ×prata(+20%/carta)</div></div>
+    <div class="grim-section"><h3>Tabela de Tipos (atacante → defensor)</h3>
+      <div class="type-grid">
+        <div class="tg-cell" style="color:var(--muted)">ATK↓</div>${types.map(t=>`<div class="tg-cell" style="color:${TYPES[t].c}">${TYPES[t].g}</div>`).join('')}
+        ${types.map(a=>`<div class="tg-cell" style="color:${TYPES[a].c}">${TYPES[a].g} ${TYPES[a].n.slice(0,3)}</div>${types.map(d=>{const m=typeMult(a,d);return `<div class="tg-cell" style="color:${m===2?'var(--success)':m===.5?'var(--danger)':'var(--muted)'}">${m===2?'2':m===.5?'½':'·'}</div>`;}).join('')}`).join('')}
+      </div>
+      <p style="font-size:11px">✦ Luz, Fada e Celestial só evoluem com a Carta Dourada. Os demais tipos evoluem por nível.</p></div>
+    <div class="grim-section"><h3>Atalhos</h3><p>1–4 golpes · Q cartas · W trocar · E fugir · Esc fecha painéis.</p></div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+
+/* ============================================================
+   EVENTOS
+   ============================================================ */
+document.addEventListener('click', async ev=>{
+  const el=ev.target.closest('[data-act]'); if(!el) return;
+  const act=el.dataset.act;
+  ensureAudio();
+  if(act!=='audio') SFX.click();
+  switch(act){
+    case 'diff': G.difficulty=el.dataset.k; render(); break;
+    case 'newgame': clearSave(); newRun(); G.screen='starter'; render(); break;
+    case 'continue': if(loadGame()){ G.screen='atlas'; render(); toast('Expedição restaurada.'); } else toast('Nenhum save encontrado.'); break;
+    case 'pickstarter': {
+      const e=makeEnty(el.dataset.id,5); addToOwned(e); G.screen='atlas'; render(); saveGame();
+      toast(`${SPECIES[e.sp].name} juntou-se a você!`); SFX.capture();
+      burst(innerWidth/2,innerHeight/2,TYPES[e.sp==null?'luz':SPECIES[e.sp].type].c,40,6);
+      break; }
+    case 'explore': startBattle(); break;
+    case 'atlas': G.screen='atlas'; render(); break;
+    case 'codex': G.screen='codex'; render(); break;
+    case 'shop': G.screen='shop'; render(); break;
+    case 'leave-shop': G.run.sanctuary=false; G.screen='atlas'; render(); saveGame(); break;
+    case 'sub': { const b=G.battle; if(b&&!b.busy){ b.sub=b.sub===el.dataset.s?null:el.dataset.s; renderActions(); } break; }
+    case 'move': playerMove(+el.dataset.i); break;
+    case 'struggle': struggle(); break;
+    case 'usecard': useCard(el.dataset.k); break;
+    case 'switch': switchEnty(+el.dataset.i); break;
+    case 'flee': flee(); break;
+    case 'detail': renderDetail(+el.dataset.uid); break;
+    case 'close-detail': $('#detail-ov')?.remove(); break;
+    case 'add-party': {
+      const uid=+el.dataset.uid;
+      if(G.run.party.length<4&&!G.run.party.includes(uid)){ G.run.party.push(uid); saveGame(); $('#detail-ov')?.remove(); render(); toast('Enty adicionado à equipe.'); }
+      break; }
+    case 'remove-party': {
+      const uid=+el.dataset.uid;
+      if(G.run.party.length>1){ G.run.party=G.run.party.filter(u=>u!==uid); saveGame(); $('#detail-ov')?.remove(); render(); toast('Enty movido para a reserva.'); }
+      break; }
+    case 'release': {
+      const uid=+el.dataset.uid, e=ownedByUid(uid);
+      if(!e) break;
+      if(G.run.party.includes(uid)&&G.run.party.length<=1){ toast('Você não pode libertar seu último Enty.'); break; }
+      const gain=10+e.level;
+      G.run.owned=G.run.owned.filter(x=>x.uid!==uid);
+      G.run.party=G.run.party.filter(u=>u!==uid);
+      G.run.ecos+=gain; saveGame();
+      $('#detail-ov')?.remove(); render(); SFX.coin();
+      toast(`${SPECIES[e.sp].name} retornou às brumas. +${gain} Ecos.`);
+      break; }
+    case 'gold-evolve': {
+      const uid=+el.dataset.uid, e=ownedByUid(uid);
+      if(!e||(G.run.cards.dourada||0)<=0) break;
+      const sp=SPECIES[e.sp];
+      if(!sp.evo||!GOLD_TYPES.includes(sp.type)){ toast('A Dourada não reagiu.'); break; }
+      G.run.cards.dourada--;
+      $('#detail-ov')?.remove();
+      await evolveEnty(e,false);
+      render(); toast(`${SPECIES[e.sp].name} despertou!`);
+      break; }
+    case 'buy': {
+      const k=el.dataset.k, c=CARDS[k];
+      if(G.run.ecos>=c.price){ G.run.ecos-=c.price; G.run.cards[k]=(G.run.cards[k]||0)+1; saveGame(); SFX.coin(); render(); toast(`${c.n} adquirida.`); }
+      break; }
+    case 'result-continue': {
+      $('#result-ov')?.remove();
+      if(el.dataset.fin==='1'){ G.screen='victory'; }
+      else if(el.dataset.adv==='1'){ G.screen='shop'; }
+      else { G.screen='atlas'; }
+      render(); break; }
+    case 'grimorio': renderGrimorio(); break;
+    case 'close-grim': $('#grim-ov')?.remove(); break;
+    case 'audio': G.audio=!G.audio; if(master) master.gain.value=G.audio?0.5:0; updateTop(); break;
+    case 'speed': G.speed=G.speed===1?2:1; updateTop(); toast('Velocidade '+G.speed+'×'); break;
+    case 'restart': {
+      if(confirm('Reiniciar a expedição? O progresso atual será perdido.')){
+        G.gen++; clearSave(); G.run=null; G.battle=null; G.screen='title';
+        document.querySelectorAll('.overlay,#capture-overlay').forEach(o=>o.remove());
+        render();
+      } break; }
+  }
+});
+document.addEventListener('input', ev=>{
+  if(ev.target.id==='cx-q'){ G.codexFilter.q=ev.target.value; renderCodex(); const i=$('#cx-q'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }
+});
+document.addEventListener('change', ev=>{
+  if(ev.target.id==='cx-type'){ G.codexFilter.type=ev.target.value; renderCodex(); }
+  if(ev.target.id==='cx-region'){ G.codexFilter.region=ev.target.value; renderCodex(); }
+  if(ev.target.id==='cx-sort'){ G.codexFilter.sort=ev.target.value; renderCodex(); }
+});
+document.addEventListener('keydown', ev=>{
+  if(ev.target.tagName==='INPUT'||ev.target.tagName==='SELECT') return;
+  if(ev.key==='Escape'){ document.querySelectorAll('.overlay').forEach(o=>o.remove()); if(G.battle){G.battle.sub=null;renderActions();} return; }
+  if(G.screen!=='battle'||!G.battle||G.battle.busy||G.battle.over) return;
+  if(ev.key>='1'&&ev.key<='4'){ const i=+ev.key-1; const p=playerEnty(); if(p.moves[i]&&p.moves[i].pp>0) playerMove(i); }
+  else if(ev.key==='q'||ev.key==='Q'){ G.battle.sub=G.battle.sub==='cards'?null:'cards'; renderActions(); }
+  else if(ev.key==='w'||ev.key==='W'){ G.battle.sub=G.battle.sub==='switch'?null:'switch'; renderActions(); }
+  else if(ev.key==='e'||ev.key==='E'){ flee(); }
+});
+document.addEventListener('visibilitychange',()=>{ if(AC){ if(document.hidden) AC.suspend(); else if(G.audio) AC.resume(); } });
+
+/* ---------- INIT ---------- */
+render();
+</script>
+</body>
+</html>
